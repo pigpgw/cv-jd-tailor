@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -25,6 +26,8 @@ ROOT = Path(__file__).resolve().parents[4]
 MAIN_PAGE = "3c77caa087bd80ff9d73f63aeeebb4d7"
 CARD_DB = "43c7caa087bd814f8aaaeca2f1934c99"
 PROPERTIES = ("경험", "유형", "기여", "검증 상태", "공개 범위", "기술", "근거 링크")
+# Rate limits, 5xx and timeouts from Composio/Notion are retried; anything else fails at once.
+TRANSIENT = re.compile(r"rate|HTTP 5\d\d|unexpected response|timed? ?out|temporar|unavailable", re.I)
 
 
 def composio(slug: str, args: dict) -> dict:
@@ -45,9 +48,9 @@ def composio(slug: str, args: dict) -> dict:
         if result.get("successful"):
             return result["data"]
         last = str(result.get("error"))[:300]
-        if "rate" not in last.lower():
+        if not TRANSIENT.search(last):
             break
-        time.sleep(2 * (attempt + 1))
+        time.sleep(3 * (attempt + 1))
     raise RuntimeError(f"{slug} failed: {last}")
 
 
