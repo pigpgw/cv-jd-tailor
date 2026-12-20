@@ -1,0 +1,131 @@
+#!/usr/bin/env python3
+"""Write a read-only copy of the Notion fact source to .cache/notion/ via the Composio CLI.
+
+Output:
+  .cache/notion/main.md        main page (basic info, timeline, certificates)
+  .cache/notion/cards/<id>.md  one file per 성과 DB card, properties as front matter
+  .cache/notion/index.json     card list with properties and last_edited_time
+
+Never edit these files by hand: fix facts in Notion and run this again.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import shutil
+import subprocess
+import sys
+import time
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timezone
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[4]
+MAIN_PAGE = "3c77caa087bd80ff9d73f63aeeebb4d7"
+CARD_DB = "43c7caa087bd814f8aaaeca2f1934c99"
+PROPERTIES = ("경험", "유형", "기여", "검증 상태", "공개 범위", "기술", "근거 링크")
+
+
+def composio(slug: str, args: dict) -> dict:
+    last = ""
+    for attempt in range(4):
+        proc = subprocess.run(
+            ["composio", "execute", slug, "-d", json.dumps(args, ensure_ascii=False)],
+            capture_output=True, text=True,
+        )
+        try:
+            result = json.loads(proc.stdout)
+        except json.JSONDecodeError:
+            last = (proc.stderr or proc.stdout)[:300]
+            time.sleep(2 * (attempt + 1))
+            continue
+        if result.get("storedInFile"):
+            result = json.loads(Path(result["outputFilePath"]).read_text(encoding="utf-8"))
+        if result.get("successful"):
+            return result["data"]
+        last = str(result.get("error"))[:300]
+        if "rate" not in last.lower():
+            break
+        time.sleep(2 * (attempt + 1))
+    raise RuntimeError(f"{slug} failed: {last}")
+
+
+def plain(prop: dict) -> str:
+    kind = prop.get("type")
+    value = prop.get(kind)
+    if kind == "select":
+        return (value or {}).get("name", "")
+    if kind == "multi_select":
+        return ", ".join(item["name"] for item in value or [])
+    if kind in ("title", "rich_text"):
+        return "".join(item.get("plain_text", "") for item in value or [])
+    return ""
+
+
+def page_markdown(page_id: str) -> str:
+    return composio("NOTION_GET_PAGE_MARKDOWN", {"page_id": page_id}).get("markdown", "")
+
+
+def query_cards() -> list[dict]:
+    rows, cursor = [], None
+    while True:
+        args = {"database_id": CARD_DB, "page_size": 100}
+        if cursor:
+            args["start_cursor"] = cursor
+        data = composio("NOTION_QUERY_DATABASE", args)
+        rows += data.get("results", [])
+        cursor = data.get("next_cursor")
+        if not data.get("has_more"):
+            return rows
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--out", type=Path, default=ROOT / ".cache/notion")
+    parser.add_argument("--workers", type=int, default=4)
+    args = parser.parse_args()
+
+    if shutil.which("composio") is None:
+        print("ERROR composio CLI not found. Install and log in: https://docs.composio.dev")
+        return 2
+
+    try:
+        rows = query_cards()
+        cards = []
+        for row in rows:
+            props = row["properties"]
+            title = next(plain(p) for p in props.values() if p.get("type") == "title")
+            cards.append({
+                "id": row["id"].replace("-", ""),
+                "title": title,
+                "last_edited": row.get("last_edited_time"),
+                "url": row.get("url"),
+                **{name: plain(props[name]) for name in PROPERTIES if name in props},
+            })
+        with ThreadPoolExecutor(max_workers=args.workers) as pool:
+            bodies = list(pool.map(page_markdown, [card["id"] for card in cards]))
+        main_md = page_markdown(MAIN_PAGE)
+    except RuntimeError as exc:
+        print(f"ERROR {exc}")
+        return 1
+
+    tmp = args.out.with_name(args.out.name + ".tmp")
+    shutil.rmtree(tmp, ignore_errors=True)
+    (tmp / "cards").mkdir(parents=True)
+    (tmp / "main.md").write_text(main_md, encoding="utf-8")
+    for card, body in zip(cards, bodies):
+        front = "\n".join(f"{key}: {card.get(key, '')}" for key in ("title", "id", "url", "last_edited", *PROPERTIES))
+        (tmp / "cards" / f"{card['id']}.md").write_text(f"---\n{front}\n---\n{body}\n", encoding="utf-8")
+    snapshot = {"generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "cards": cards}
+    (tmp / "index.json").write_text(json.dumps(snapshot, ensure_ascii=False, indent=1), encoding="utf-8")
+    shutil.rmtree(args.out, ignore_errors=True)
+    tmp.rename(args.out)
+
+    unverified = sum(card.get("검증 상태") != "확인됨" for card in cards)
+    print(f"Snapshot {snapshot['generated_at']}: {len(cards)} cards ({unverified} 확인 필요) -> {args.out}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -10,8 +10,14 @@
 db/
 workflow/
 assets/
+/tmp/
 
 # Generated binary documents
 *.pdf
 *.docx
 *.xlsx
+
+# Notion snapshot and Python caches
+/.cache/
+__pycache__/
+.claude/settings.local.json

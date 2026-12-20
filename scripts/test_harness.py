@@ -1,0 +1,136 @@
+"""Exercise the repository's checks without real application data."""
+
+import json
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+SCRIPTS = ROOT / ".claude/skills/tailor/scripts"
+VALIDATOR = SCRIPTS / "validate_package.py"
+VERIFIER = SCRIPTS / "verify_claims.py"
+
+
+class PackageValidationTest(unittest.TestCase):
+    def setUp(self):
+        workspace = self.enterContext(TemporaryDirectory())
+        self.folder = Path(workspace) / "예시회사_12345"
+        work = self.folder / ".작업자료"
+        work.mkdir(parents=True)
+        self.analysis = work / f"{self.folder.name}_채용분석.md"
+        self.analysis.write_text(
+            "# 공고 분석\n\n- 회사: 예시회사\n- 직무: 예시 개발자\n- 공고 ID: 12345\n\n"
+            + "\n".join(f"## {i}. 분석\n근거" for i in range(1, 9)),
+            encoding="utf-8",
+        )
+        self.strategy = work / f"{self.folder.name}_지원전략.md"
+
+    def check_package(self, *options):
+        return subprocess.run(
+            [sys.executable, str(VALIDATOR), "--root", str(self.folder), *options],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+
+    def write_strategy(self, rows):
+        self.strategy.write_text(
+            "## JD 원문 원자 체크리스트\n"
+            "| ID | 공고 원문 | 근거 | 처리 | 반영 위치 또는 제외 사유 |\n"
+            "| --- | --- | --- | --- | --- |\n"
+            + "\n".join(rows)
+            + "\n\n## 사실·역할 경계\n확인 범위\n\n## 제출 파일 구분\n온라인 입력\n",
+            encoding="utf-8",
+        )
+
+    def test_form_only_package(self):
+        self.write_strategy(["| R1 | 화면 개발 | 예시 근거 | 직접 반영 | 온라인 문항 1 |"])
+        result = self.check_package("--no-resume")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_duplicate_and_unresolved_atoms(self):
+        self.write_strategy([
+            "| R1 | 화면 개발 | 예시 근거 | 직접 반영 | 온라인 문항 1 |",
+            "| R1 | 배포 | 예시 근거 | 검토 중 | |",
+        ])
+        result = self.check_package("--no-resume")
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("duplicate JD atom ID: R1", result.stdout)
+        self.assertIn("invalid or missing disposition", result.stdout)
+        self.assertIn("location/exclusion reason", result.stdout)
+
+    def test_wrong_posting_and_misplaced_document(self):
+        self.write_strategy(["| R1 | 화면 개발 | 예시 근거 | 직접 반영 | 온라인 문항 1 |"])
+        self.analysis.write_text(
+            self.analysis.read_text(encoding="utf-8").replace("12345", "54321"),
+            encoding="utf-8",
+        )
+        shutil.copy(self.strategy, self.folder / self.strategy.name)
+        result = self.check_package("--no-resume")
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("posting ID differs", result.stdout)
+        self.assertIn("inside .작업자료", result.stdout)
+
+
+class VerifyClaimsTest(unittest.TestCase):
+    def setUp(self):
+        self.snapshot = Path(self.enterContext(TemporaryDirectory()))
+        (self.snapshot / "cards").mkdir()
+        (self.snapshot / "main.md").write_text("평점 3.66 / 4.5, 2,200시간 수료\n", encoding="utf-8")
+        cards = [
+            {"id": "a1", "title": "확인된 카드", "검증 상태": "확인됨", "body": "동시 주문 120/120 성공, p95 64.039ms"},
+            {"id": "b2", "title": "확인 필요 카드", "검증 상태": "확인 필요", "body": "API 호출 44회에서 22회"},
+        ]
+        for card in cards:
+            (self.snapshot / "cards" / f"{card['id']}.md").write_text(card.pop("body"), encoding="utf-8")
+        (self.snapshot / "index.json").write_text(json.dumps({"cards": cards}, ensure_ascii=False), encoding="utf-8")
+
+    def verify(self, text):
+        doc = self.snapshot / "resume.typ"
+        doc.write_text(text, encoding="utf-8")
+        return subprocess.run(
+            [sys.executable, str(VERIFIER), str(doc), "--snapshot", str(self.snapshot)],
+            capture_output=True, text=True, check=False,
+        )
+
+    def test_verified_numbers_pass(self):
+        result = self.verify("동시 주문 120 / 120 성공, p95 64.039ms, 2,200시간")
+        self.assertEqual(result.returncode, 0, result.stdout)
+
+    def test_unverified_and_unsupported_numbers_fail(self):
+        result = self.verify("API 호출을 44회에서 22회로 줄이고 응답을 30% 단축")
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertIn("UNVERIFIED 44회", result.stdout)
+        self.assertIn("UNSUPPORTED 30%", result.stdout)
+
+    def test_partial_number_is_not_a_match(self):
+        result = self.verify("20/120 성공")
+        self.assertEqual(result.returncode, 1, result.stdout)
+
+
+class PublicTreeTest(unittest.TestCase):
+    def test_force_added_private_file_fails_without_printing_filename(self):
+        workspace = Path(self.enterContext(TemporaryDirectory()))
+        script = workspace / "scripts/check_public_tree.py"
+        script.parent.mkdir()
+        shutil.copy(ROOT / "scripts/check_public_tree.py", script)
+        subprocess.run(["git", "init", "-q"], cwd=workspace, check=True)
+        (workspace / ".gitignore").write_text("workflow/\n", encoding="utf-8")
+        private = workspace / "workflow/private-fixture.md"
+        private.parent.mkdir()
+        private.touch()
+
+        clean = subprocess.run([sys.executable, str(script)], capture_output=True, text=True)
+        self.assertEqual(clean.returncode, 0, clean.stdout + clean.stderr)
+
+        subprocess.run(["git", "add", "-f", "--", "workflow/private-fixture.md"], cwd=workspace, check=True)
+        leaked = subprocess.run([sys.executable, str(script)], capture_output=True, text=True)
+        self.assertEqual(leaked.returncode, 1, leaked.stdout + leaked.stderr)
+        self.assertNotIn(private.name, leaked.stdout + leaked.stderr)
+
+
+if __name__ == "__main__":
+    unittest.main()
