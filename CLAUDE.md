@@ -41,11 +41,9 @@
 ## 검증
 
 ```sh
-python3 -m pip install pypdf   # 처음 한 번
+python3 -m pip install --user --break-system-packages pypdf   # 처음 한 번 (Homebrew Python)
 dir='workflow/지원전/회사명_공고ID'
-python3 .claude/skills/tailor/scripts/build.py "$dir"   # .toml 검사 → PDF 컴파일 → 페이지 PNG 렌더
-python3 .claude/skills/tailor/scripts/validate_package.py --root "$dir" --require-pdf
-python3 .claude/skills/tailor/scripts/verify_claims.py "$dir/박건우_이력서.pdf"
+python3 .claude/skills/tailor/scripts/check.py "$dir"   # 빌드 → 패키지 검사 → PDF 수치 대조
 python3 scripts/check_public_tree.py
 python3 -m unittest discover -s scripts -p 'test_*.py'
 ```

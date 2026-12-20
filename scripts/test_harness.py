@@ -182,6 +182,15 @@ class PickCasesTest(unittest.TestCase):
         self.assertIn("at most 3", result.stdout)
 
 
+class DuplicateIdTest(unittest.TestCase):
+    def test_posting_ids_skip_tracking_parameters(self):
+        sys.path.insert(0, str(SCRIPTS))
+        from check_duplicate import posting_ids
+        self.assertEqual(posting_ids("https://www.saramin.co.kr/zf_user/jobs/view?rec_idx=55587432&utm_source=abc123"), {"55587432"})
+        self.assertEqual(posting_ids("https://www.wanted.co.kr/wd/123456?ref=x99999"), {"123456"})
+        self.assertEqual(posting_ids("131873"), {"131873"})
+
+
 class PublicTreeTest(unittest.TestCase):
     def test_force_added_private_file_fails_without_printing_filename(self):
         workspace = Path(self.enterContext(TemporaryDirectory()))

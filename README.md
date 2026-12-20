@@ -25,13 +25,16 @@ claude
 
 ## 준비
 
-- [Typst](https://typst.app), Python 3 + `pypdf` (`python3 -m pip install pypdf`)
+- [Typst](https://typst.app), Python 3 + `pypdf` (`python3 -m pip install --user pypdf`, Homebrew Python이면 `--break-system-packages` 추가)
 - Composio CLI 로그인과 Notion 연결. 메인 페이지와 성과 DB가 Composio 연동에 공유돼 있어야 합니다.
 
 ## 스크립트
 
 | 명령 | 하는 일 |
 | --- | --- |
+| `python3 .claude/skills/tailor/scripts/check_duplicate.py <URL·ID> --company <회사>` | 지원 이력·제외 목록·폴더에서 같은 공고 찾기 |
+| `python3 .claude/skills/tailor/scripts/check.py <지원폴더>` | 빌드 → 패키지 검사 → PDF 수치 대조를 한 번에 |
+| `python3 .claude/skills/tailor/scripts/archive.py <지원폴더> --date .. --role .. --url .. --platform ..` | 제출 확인 후 이력 행 추가와 `지원후` 이동 |
 | `python3 .claude/skills/tailor/scripts/notion_snapshot.py` | Notion 메인 페이지와 성과 DB를 `.cache/notion/`에 읽기 전용으로 복사 |
 | `python3 .claude/skills/tailor/scripts/build.py <지원폴더>` | `박건우_이력서.toml`·`박건우_포트폴리오.toml`을 검사하고 고정 양식으로 PDF·PNG 생성 |
 | `python3 .claude/skills/tailor/scripts/pick_cases.py <지원폴더> --role .. --headline .. --case ..` | 사례모음에서 사례를 골라 공고용 `박건우_포트폴리오.toml` 생성(최대 3개, AI 활용 사례 자동 포함) |
