@@ -8,6 +8,7 @@
 - ERROR  a PDF contains a `쓰면 안 되는 표현` of any cited card: every quoted phrase, plus unquoted
          phrases with an "N" number slot ("품질 N% 향상"); "N" matches any number. Unquoted descriptions
          ("근거 없는 수치") are left to the evidence-auditor agent.
+- WARN   a resume bullet only lists what was built (writing.md "AI 시대에 bullet이 되지 않는 것")
 - ERROR  a PDF contains an internal identifier from assets/식별자_차단목록.txt (local, not in Git)
 Run notion_snapshot.py first. Exit 1 on any ERROR.
 """
@@ -30,6 +31,25 @@ SNAPSHOT = Path(os.environ.get("NOTION_SNAPSHOT", ROOT / ".cache/notion"))
 BLOCKLIST = Path(os.environ.get("IDENTIFIER_BLOCKLIST", ROOT / "assets/식별자_차단목록.txt"))
 QUOTED = re.compile(r'["“]([^"”]{2,80})["”]')
 NUMBER_SLOT = re.compile(r"(?<![A-Za-z])[Nn](?![A-Za-z])")
+# A bullet that only lists what was built: ends in 구현/개발/적용 and names no problem, reason or check.
+FEATURE_ONLY_END = re.compile(r"(구현|개발|구성|적용|작업|제작)(했|하였)습니다\.?$")
+SUBSTANCE = re.compile(r"문제|원인|때문|위해|대신|막|방지|줄|해결|검증|확인|측정|→|오류|실패|제약|않도록|없도록|\d")
+
+
+def feature_only(node, path: str, found: list[str]) -> list[str]:
+    """Resume bullets/evidence text that read as a feature list (writing.md: AI 시대에 bullet이 되지 않는 것)."""
+    if isinstance(node, dict):
+        for key, value in node.items():
+            if key in {"bullets", "text"}:
+                for line in [value] if isinstance(value, str) else value if isinstance(value, list) else []:
+                    if isinstance(line, str) and FEATURE_ONLY_END.search(line.strip()) and not SUBSTANCE.search(line):
+                        found.append(f"{path}{key}: {line.strip()[:70]}")
+            else:
+                feature_only(value, f"{path}{key}.", found)
+    elif isinstance(node, list):
+        for i, item in enumerate(node):
+            feature_only(item, f"{path[:-1]}[{i}].", found)
+    return found
 
 
 def squash(value: str) -> str:
@@ -91,7 +111,11 @@ def main() -> int:
         data_file = folder / f"{stem}.toml"
         if not data_file.is_file():
             continue
-        refs = card_refs(tomllib.loads(data_file.read_text(encoding="utf-8")), [])
+        data = tomllib.loads(data_file.read_text(encoding="utf-8"))
+        refs = card_refs(data, [])
+        if stem.endswith("이력서"):
+            warnings += [f"{data_file.name}: feature-list bullet (no problem/decision/check): {w}"
+                         for w in feature_only(data, "", [])]
         for ref in refs:
             card = cards.get(ref)
             if card is None:
