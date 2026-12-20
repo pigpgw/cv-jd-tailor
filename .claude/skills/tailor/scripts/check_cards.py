@@ -5,7 +5,9 @@
 
 - ERROR  a `card` value is not the exact title of a card in .cache/notion (typo, merged or deleted card)
 - WARN   a cited card is `확인 필요`: its numbers must not appear, only its stated facts
-- ERROR  a PDF contains a quoted `쓰면 안 되는 표현` of any cited card ("N" matches any number)
+- ERROR  a PDF contains a `쓰면 안 되는 표현` of any cited card: every quoted phrase, plus unquoted
+         phrases with an "N" number slot ("품질 N% 향상"); "N" matches any number. Unquoted descriptions
+         ("근거 없는 수치") are left to the evidence-auditor agent.
 - ERROR  a PDF contains an internal identifier from assets/식별자_차단목록.txt (local, not in Git)
 Run notion_snapshot.py first. Exit 1 on any ERROR.
 """
@@ -37,8 +39,10 @@ def squash(value: str) -> str:
 def card_refs(node, found: list[str]) -> list[str]:
     if isinstance(node, dict):
         for key, value in node.items():
-            if key == "card" and isinstance(value, str) and value.strip():
-                found.append(value.strip())
+            if key == "card":
+                for title in [value] if isinstance(value, str) else value if isinstance(value, list) else []:
+                    if isinstance(title, str) and title.strip():
+                        found.append(title.strip())
             else:
                 card_refs(value, found)
     elif isinstance(node, list):
@@ -52,7 +56,9 @@ def forbidden_patterns(card_text: str) -> list[tuple[str, re.Pattern]]:
     for line in card_text.splitlines():
         if "쓰면 안 되는 표현" not in line:
             continue
-        for phrase in QUOTED.findall(line):
+        rest = re.sub(r"\([^)]*\)", "", QUOTED.sub(",", line.split("쓰면 안 되는 표현", 1)[1]))
+        templates = [seg.strip(" :,.") for seg in rest.split(",") if NUMBER_SLOT.search(seg)]
+        for phrase in QUOTED.findall(line) + [t for t in templates if t]:
             core = squash(NUMBER_SLOT.sub("\x00", phrase))
             if len(core.replace("\x00", "")) < 3:
                 continue

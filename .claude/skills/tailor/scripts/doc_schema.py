@@ -10,22 +10,25 @@ TYPST_SYNTAX = re.compile(r"[#\\]")  # strings render as plain text; # or \ mean
 BAD_TEXT = re.compile(r"[\u3040-\u30ff\ufffd\u0000]")
 
 STR, OPT_STR, STR_LIST, OPT_STR_LIST = "str", "str?", "str[]", "str[]?"
+# `card`: Notion card title(s) behind the item — one title or a list. Not rendered; check_cards.py
+# verifies every title exists. Required where the text states experience facts.
+CARD, OPT_CARD = "card", "card?"
 
 ENTRY = {"period": STR, "kind": OPT_STR, "title": STR, "stack": OPT_STR, "summary": OPT_STR,
-         "bullets": OPT_STR_LIST, "card": None}
-GROUP = {"name": STR, "period": OPT_STR, "stack": OPT_STR, "summary": OPT_STR, "bullets": STR_LIST, "card": None}
-EVIDENCE = {"label": STR, "text": STR, "card": None}
+         "bullets": OPT_STR_LIST, "card": OPT_CARD}
+GROUP = {"name": STR, "period": OPT_STR, "stack": OPT_STR, "summary": OPT_STR, "bullets": STR_LIST, "card": CARD}
+EVIDENCE = {"label": STR, "text": STR, "card": CARD}
 RESUME = {
     "role": STR, "headline": STR,
     "evidence": ("table[]", EVIDENCE, True),
     "career": ("table[]", {**ENTRY, "groups": ("table[]", GROUP, False)}, False),
-    "projects": ("table[]", {**ENTRY, "bullets": STR_LIST}, False),
+    "projects": ("table[]", {**ENTRY, "bullets": STR_LIST, "card": CARD}, False),
     "activities": ("table[]", ENTRY, False),
     "education": ("table[]", ENTRY, True),
     "military": STR_LIST, "language": STR_LIST, "certifications": STR_LIST, "awards": STR_LIST,
 }
 CASE = {
-    "card": None, "label": STR, "title": STR, "period": STR, "role": STR, "stack": OPT_STR, "context": OPT_STR,
+    "card": CARD, "label": STR, "title": STR, "period": STR, "role": STR, "stack": OPT_STR, "context": OPT_STR,
     "problem": STR_LIST, "decision": OPT_STR_LIST, "implementation": STR_LIST, "result": STR_LIST,
     "limits": OPT_STR_LIST,
     "metrics": ("table[]", {"name": STR, "before": STR, "after": STR, "condition": STR}, False),
@@ -92,6 +95,10 @@ def _check(data: dict, spec: dict, where: str, errors: list[str]) -> None:
                     errors.append(f"{path}: needs at least one item")
                 for i, v in enumerate(value):
                     _text(v, f"{path}[{i}]", errors)
+        elif base == CARD:
+            titles = [value] if isinstance(value, str) else value
+            if not (isinstance(titles, list) and titles and all(isinstance(t, str) and t.strip() for t in titles)):
+                errors.append(f"{path}: must be a card title or a list of card titles")
         elif base == "bool" and not isinstance(value, bool):
             errors.append(f"{path}: must be true or false")
         elif base == "code" and not (isinstance(value, str) and value.strip()):
