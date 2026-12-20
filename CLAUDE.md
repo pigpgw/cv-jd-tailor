@@ -26,12 +26,12 @@
 
 | 경로 | 내용 | Git |
 | --- | --- | --- |
-| `workflow/지원전/{회사명}_{공고ID}/` | 작업 중인 지원. 최상위에는 `박건우_이력서.typ`, 컴파일한 `박건우_이력서.pdf`, 제출할 추가 파일만 둔다 | 제외 |
+| `workflow/지원전/{회사명}_{공고ID}/` | 작업 중인 지원. 최상위에는 `박건우_이력서.toml`(내용)과 빌드 결과(`.typ`, `.pdf`), 포트폴리오가 있으면 `박건우_포트폴리오.*`, 제출할 추가 파일만 둔다 | 제외 |
 | `workflow/지원전/{폴더}/.작업자료/` | `{폴더명}_채용분석.md`, `{폴더명}_지원전략.md`, 온라인 입력 수정안 등 | 제외 |
 | `workflow/지원후/` | 제출 확인 후 보관본. **수정·재생성·삭제 금지**. 지원 이력은 `00_지원이력.md` | 제외 |
 | `workflow/00_제외공고_재지원금지.md` | 지원하지 않기로 한 공고와 재지원 금지 기록. 중복 확인 때 함께 본다 | 제외 |
 | `assets/` | 공용 포트폴리오(`portfolio/`)·이력서(`resume/`) 원본, 경험별 이미지(`code-sync/`, `dgm-unitone/`) | 제외 |
-| `templates/public/` | Typst 양식. 신규 이력서는 `compact-resume.typ` | 포함 |
+| `templates/` | 고정 양식(`resume.typ`, `portfolio.typ`), 데이터 예시(`*.example.toml`), 번들 글꼴(`fonts/`). 지원마다 고치지 않는다 | 포함 |
 | `.claude/` | 스킬, 검토 에이전트, 검증 스크립트 | 포함 |
 | `.cache/` | Notion 사본(`notion_snapshot.py`가 생성) | 제외 |
 
@@ -43,12 +43,13 @@
 ```sh
 python3 -m pip install pypdf   # 처음 한 번
 dir='workflow/지원전/회사명_공고ID'
-typst compile --root . "$dir/박건우_이력서.typ" "$dir/박건우_이력서.pdf"
+python3 .claude/skills/tailor/scripts/build.py "$dir"   # .toml 검사 → PDF 컴파일 → 페이지 PNG 렌더
 python3 .claude/skills/tailor/scripts/validate_package.py --root "$dir" --require-pdf
 python3 .claude/skills/tailor/scripts/verify_claims.py "$dir/박건우_이력서.pdf"
 python3 scripts/check_public_tree.py
 python3 -m unittest discover -s scripts -p 'test_*.py'
 ```
 
-- 컴파일 실패와 폰트 경고를 구분해서 보고한다.
+- 이력서·포트폴리오는 `.toml` 데이터만 쓴다. `.typ`는 `build.py`가 만드는 두 줄짜리 파일이고, 양식(`templates/*.typ`)은 지원마다 고치지 않는다. 레이아웃을 바꿔야 하면 사용자에게 묻고 양식 자체를 고친다.
+- 글꼴은 `templates/fonts/`만 쓴다(`--ignore-system-fonts`). 어느 컴퓨터에서 빌드해도 같은 PDF가 나온다.
 - 저장소를 고친 뒤에는 `git diff --check`와 공개 경계 검사를 실행한다. 실제 지원 자료가 Git 인덱스에 올라가면 안 된다.

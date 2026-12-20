@@ -12,6 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = ROOT / ".claude/skills/tailor/scripts"
 VALIDATOR = SCRIPTS / "validate_package.py"
 VERIFIER = SCRIPTS / "verify_claims.py"
+BUILDER = SCRIPTS / "build.py"
 
 
 class PackageValidationTest(unittest.TestCase):
@@ -109,6 +110,39 @@ class VerifyClaimsTest(unittest.TestCase):
     def test_partial_number_is_not_a_match(self):
         result = self.verify("20/120 성공")
         self.assertEqual(result.returncode, 1, result.stdout)
+
+
+@unittest.skipUnless(shutil.which("typst"), "typst not installed")
+class BuildTest(unittest.TestCase):
+    """The fixed templates must build from the example data, and bad data must stop the build."""
+
+    def setUp(self):
+        # Typst only reads files under --root, so the fixture lives in the ignored .cache folder.
+        cache = ROOT / ".cache"
+        cache.mkdir(exist_ok=True)
+        self.folder = Path(self.enterContext(TemporaryDirectory(dir=cache)))
+        for name, stem in (("resume", "박건우_이력서"), ("portfolio", "박건우_포트폴리오")):
+            shutil.copy(ROOT / f"templates/{name}.example.toml", self.folder / f"{stem}.toml")
+
+    def build(self):
+        return subprocess.run([sys.executable, str(BUILDER), str(self.folder)], capture_output=True, text=True, check=False)
+
+    def test_examples_build(self):
+        result = self.build()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        for stem in ("박건우_이력서", "박건우_포트폴리오"):
+            self.assertTrue((self.folder / f"{stem}.pdf").is_file())
+            self.assertTrue(list((self.folder / ".작업자료/render").glob(f"{stem}-*.png")))
+
+    def test_typst_markup_and_stray_keys_fail(self):
+        data = self.folder / "박건우_이력서.toml"
+        text = data.read_text(encoding="utf-8").replace('label = "조회 성능"', 'label = "#strong[조회 성능]"')
+        data.write_text(text + '\nrole2 = "x"\n', encoding="utf-8")
+        result = self.build()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("Typst markup", result.stdout)
+        self.assertIn("role2: unknown key", result.stdout)
+        self.assertFalse((self.folder / "박건우_이력서.pdf").exists())
 
 
 class PublicTreeTest(unittest.TestCase):

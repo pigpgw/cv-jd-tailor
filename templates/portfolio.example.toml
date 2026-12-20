@@ -1,0 +1,51 @@
+# 박건우_포트폴리오.toml 형식 예시. 값은 모두 예시 문장이다.
+# - 문자열은 일반 텍스트다. *두 별표 사이*만 굵게 표시되고, Typst 문법(#함수, \~ 같은 이스케이프)은 쓰지 않는다.
+# - 최상위 값(role, headline, summary)은 첫 [[cases]]보다 앞에 쓴다.
+# - 사례 하나 = Notion 성과 카드 하나(또는 같은 경험의 한 흐름). card에 카드 제목을 적는다.
+# - 사례는 항상 새 페이지에서 시작한다. 이미지 높이·크기 같은 레이아웃 값은 쓰지 않는다.
+
+role = "백엔드 개발 · 예시 직무"
+headline = "예시: 장시간 작업과 조회 성능 문제를 측정하고 구조로 해결했습니다"
+summary = [
+  "포트폴리오 전체를 요약하는 문장입니다.",
+  "사례들이 공고의 어떤 요구를 증명하는지 한 줄로 씁니다.",
+]
+
+[[cases]]
+card = "예시 카드 제목"
+label = "경력 · 예시회사"
+title = "장시간 작업을 큐로 분리해 타임아웃 충돌 해결"
+period = "2025.10 ~ 2025.12"
+role = "비동기 처리 구조 설계와 구현"
+stack = "AWS Lambda · Amazon SQS · Amazon API Gateway WebSocket API"
+context = "누가 쓰는 서비스이고 어떤 업무 흐름이었는지 한두 문장으로 씁니다."
+problem = ["관찰된 증상을 카드 원문 그대로 씁니다."]
+decision = ["검토한 대안과 고른 이유를 씁니다. 카드에 없으면 이 항목을 빼세요."]
+implementation = ["본인이 만든 것을 씁니다.", "라이브러리·서비스 기능은 연동·구성으로 씁니다."]
+result = ["확인된 동작 변화나 산출물을 씁니다."]
+limits = ["남은 문제나 다음 단계가 카드에 있으면 씁니다."]
+
+  [[cases.metrics]]
+  name = "대표 요청 응답 시간"
+  before = "약 2분"
+  after = "약 1분 10초"
+  condition = "측정 대상·횟수·환경을 카드 그대로"
+
+  [cases.code]
+  caption = "작업 분리 핵심 흐름"
+  lang = "python"
+  reconstructed = true
+  source = '''
+def handler(event, context):
+    queue.send_message(MessageBody=event["body"])
+    return {"statusCode": 202}
+'''
+
+  # 이미지는 레포 루트 기준 경로로 쓴다. 높이는 템플릿이 고정한다.
+  # [[cases.images]]
+  # path = "/assets/dgm-unitone/images/CPPM_SQS_비동기_구조.png"
+  # caption = "SQS 비동기 처리 구조"
+
+  [[cases.links]]
+  label = "GitHub"
+  url = "https://github.com/pigpgw"

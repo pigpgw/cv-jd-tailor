@@ -29,13 +29,21 @@ argument-hint: <공고 URL | 공고 텍스트 | 공고 파일 경로>
 4. 카드 선택 기준: 공고 연관성 → 본인 기여 깊이 → 측정된 결과 → 최근성. 같은 이야기를 반복하는 카드는 더 강한 쪽만 고른다. 대표 성과 몇 개로 줄이지 말고, 공고 요구를 증명하는 데 필요한 카드는 다 쓴다.
 5. 전략 문서 형식은 [writing.md의 지원전략 형식](references/writing.md#지원전략-형식)을 따른다.
 
-## 3. 작성 → `박건우_이력서.typ`
+## 3. 작성 → `박건우_이력서.toml` (포트폴리오는 `박건우_포트폴리오.toml`)
 
-[writing.md](references/writing.md)의 기준으로 쓴다. 양식은 `templates/public/compact-resume.typ`를 가져온다. 문장은 고른 카드의 `써도 되는 표현`에서 출발하고, 공고 언어에 맞춰 다듬되 의미를 넓히지 않는다.
+**Typst는 쓰지 않는다.** 레이아웃은 `templates/resume.typ`, `templates/portfolio.typ`에 고정돼 있고, 지원마다 바뀌는 것은 TOML 데이터뿐이다.
+
+1. `templates/resume.example.toml`(포트폴리오는 `portfolio.example.toml`)의 형식을 그대로 따른다. 키를 새로 만들지 않는다.
+2. 문자열은 일반 텍스트다. 굵게는 `*...*`만 쓰고, `#`, `\~` 같은 Typst 문법은 쓰지 않는다.
+3. 문장마다 `card`(이력서 evidence·포트폴리오 case)에 근거 카드 제목을 적는다. 렌더되지 않고 검수에만 쓴다.
+4. `python3 .claude/skills/tailor/scripts/build.py <폴더>`로 빌드한다. 스키마 오류가 나면 TOML만 고친다. 이력서가 2쪽을 넘으면 약한 bullet을 뺀다. 양식·글자 크기·여백을 바꿔서 맞추지 않는다.
+5. `.작업자료/render/*.png`를 열어 줄바꿈·잘림·빈 페이지를 눈으로 확인한다.
+
+[writing.md](references/writing.md)의 기준으로 쓴다. 문장은 고른 카드의 `써도 되는 표현`에서 출발하고, 공고 언어에 맞춰 다듬되 의미를 넓히지 않는다.
 
 ## 4. 검증
 
-1. 컴파일하고 [CLAUDE.md의 검증 명령](../../../CLAUDE.md#검증)을 실행한다. `verify_claims.py`가 근거 없는 수치나 `확인 필요` 카드의 수치를 찾으면 고친다.
+1. 빌드하고 [CLAUDE.md의 검증 명령](../../../CLAUDE.md#검증)을 실행한다. `verify_claims.py`가 근거 없는 수치나 `확인 필요` 카드의 수치를 찾으면 고친다.
 2. 검토 에이전트 두 개를 **동시에** 실행한다. 서로의 결과를 보여 주지 않는다.
    - `evidence-auditor`: PDF, 전략 문서, `.cache/notion/` 경로를 준다. 문장마다 카드 근거를 대조한다.
    - `recruiter-scan`: 공고 원문 경로와 PDF 경로**만** 준다. 작성 의도나 카드를 알려 주지 않는다.

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import re
+import tomllib
 import sys
 from pathlib import Path
 
@@ -22,7 +23,10 @@ except ImportError:  # pragma: no cover - depends on local PDF runtime
 KANA = re.compile(r"[\u3040-\u30ff]")
 BAD_TEXT = re.compile(r"[\ufffd\u0000]")
 ROOT = Path(__file__).resolve().parents[4]
-RESUME_NAMES = ("박건우_이력서.typ", "박건우_이력서.pdf")
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from build import stub  # noqa: E402
+from doc_schema import check as check_doc  # noqa: E402
+RESUME_NAMES = ("박건우_이력서.toml", "박건우_이력서.typ", "박건우_이력서.pdf")
 CHECKLIST_TITLE = "JD 원문 원자 체크리스트"
 DISPOSITIONS = {"직접 반영", "축소 반영", "전략 리스크", "제출 제외"}
 ANALYSIS_SECTIONS = 8  # see references/analyze.md; legacy packages use 12
@@ -30,7 +34,7 @@ MEMO_NAMES = re.compile(r"(채용분석|지원전략|근무조건확인|수정�
 
 
 def is_resume_file(path: Path) -> bool:
-    return path.is_file() and path.suffix in {".typ", ".pdf"} and (
+    return path.is_file() and path.suffix in {".toml", ".typ", ".pdf"} and (
         "이력서" in path.stem and not MEMO_NAMES.search(path.stem)
     )
 
@@ -237,7 +241,22 @@ def main() -> int:
         scan_texts = {}
         if typ.is_file():
             scan_texts["resume Typst"] = source
-        if typ.is_file():
+        for kind, stem in (("resume", "박건우_이력서"), ("portfolio", "박건우_포트폴리오")):
+            data_file = folder / f"{stem}.toml"
+            if not data_file.is_file():
+                continue
+            try:
+                data = tomllib.loads(data_file.read_text(encoding="utf-8"))
+            except tomllib.TOMLDecodeError as exc:
+                errors.append(f"{folder.name}: {data_file.name}: TOML syntax error: {exc}")
+                continue
+            errors.extend(f"{folder.name}: {data_file.name}: {issue}" for issue in check_doc(kind, data))
+            stub_file = folder / f"{stem}.typ"
+            if not stub_file.is_file() or stub_file.read_text(encoding="utf-8") != stub(kind):
+                errors.append(f"{folder.name}: {stub_file.name} was edited by hand — run build.py, change only the .toml")
+        templated = (folder / "박건우_이력서.toml").is_file()
+        if typ.is_file() and not templated:
+            warnings.append(f"{folder.name}: legacy hand-written Typst resume (no 박건우_이력서.toml)")
             required_fact_args = ("education", "military", "certifications", "language", "awards")
             for name in required_fact_args:
                 if not re.search(rf"\b{name}:\s*\[", source):

@@ -1,0 +1,111 @@
+"""Schema checks for 박건우_이력서.toml and 박건우_포트폴리오.toml (shared by build.py and validate_package.py)."""
+
+from __future__ import annotations
+
+import re
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[4]
+TYPST_SYNTAX = re.compile(r"[#\\]")  # strings render as plain text; # or \ means someone wrote Typst markup
+BAD_TEXT = re.compile(r"[\u3040-\u30ff\ufffd\u0000]")
+
+STR, OPT_STR, STR_LIST, OPT_STR_LIST = "str", "str?", "str[]", "str[]?"
+
+ENTRY = {"period": STR, "kind": OPT_STR, "title": STR, "stack": OPT_STR, "summary": OPT_STR,
+         "bullets": OPT_STR_LIST, "card": None}
+GROUP = {"name": STR, "period": OPT_STR, "stack": OPT_STR, "summary": OPT_STR, "bullets": STR_LIST, "card": None}
+EVIDENCE = {"label": STR, "text": STR, "card": None}
+RESUME = {
+    "role": STR, "headline": STR,
+    "evidence": ("table[]", EVIDENCE, True),
+    "career": ("table[]", {**ENTRY, "groups": ("table[]", GROUP, False)}, False),
+    "projects": ("table[]", {**ENTRY, "bullets": STR_LIST}, False),
+    "activities": ("table[]", ENTRY, False),
+    "education": ("table[]", ENTRY, True),
+    "military": STR_LIST, "language": STR_LIST, "certifications": STR_LIST, "awards": STR_LIST,
+}
+CASE = {
+    "card": None, "label": STR, "title": STR, "period": STR, "role": STR, "stack": OPT_STR, "context": OPT_STR,
+    "problem": STR_LIST, "decision": OPT_STR_LIST, "implementation": STR_LIST, "result": STR_LIST,
+    "limits": OPT_STR_LIST,
+    "metrics": ("table[]", {"name": STR, "before": STR, "after": STR, "condition": STR}, False),
+    "code": ("table", {"source": "code", "lang": OPT_STR, "caption": OPT_STR, "reconstructed": "bool?"}, False),
+    "images": ("table[]", {"path": "image", "caption": OPT_STR}, False),
+    "links": ("table[]", {"label": STR, "url": "url"}, False),
+}
+PORTFOLIO = {"role": STR, "headline": STR, "summary": OPT_STR_LIST, "cases": ("table[]", CASE, True)}
+
+
+def _text(value: str, where: str, errors: list[str]) -> None:
+    if not value.strip():
+        errors.append(f"{where}: empty text")
+    if TYPST_SYNTAX.search(value):
+        errors.append(f"{where}: Typst markup {TYPST_SYNTAX.search(value).group(0)!r} — write plain text (no #func, no \\~ escapes)")
+    if value.count("*") % 2:
+        errors.append(f"{where}: unpaired * (bold markers must come in pairs)")
+    if BAD_TEXT.search(value):
+        errors.append(f"{where}: kana, replacement or NUL character")
+
+
+def _check(data: dict, spec: dict, where: str, errors: list[str]) -> None:
+    for key in data:
+        if key not in spec:
+            errors.append(f"{where}.{key}: unknown key (a top-level value written after a [[table]] lands inside it)")
+    for key, rule in spec.items():
+        path = f"{where}.{key}" if where else key
+        value = data.get(key)
+        if rule is None:  # free-form trace field, not rendered
+            continue
+        if isinstance(rule, tuple):
+            kind, sub, required = rule
+            if value is None:
+                if required:
+                    errors.append(f"{path}: required")
+                continue
+            items = [value] if kind == "table" else value
+            if kind == "table" and not isinstance(value, dict) or kind == "table[]" and not (
+                isinstance(value, list) and all(isinstance(item, dict) for item in value)
+            ):
+                errors.append(f"{path}: must be {'a [table]' if kind == 'table' else 'an array of [[tables]]'}")
+                continue
+            if required and not items:
+                errors.append(f"{path}: needs at least one entry")
+            for i, item in enumerate(items):
+                _check(item, sub, path if kind == "table" else f"{path}[{i}]", errors)
+            continue
+        optional = rule.endswith("?")
+        base = rule.rstrip("?")
+        if value is None:
+            if not optional:
+                errors.append(f"{path}: required")
+            continue
+        if base == STR:
+            if not isinstance(value, str):
+                errors.append(f"{path}: must be text")
+            else:
+                _text(value, path, errors)
+        elif base == STR_LIST:
+            if not isinstance(value, list) or not all(isinstance(v, str) for v in value):
+                errors.append(f"{path}: must be an array of text")
+            else:
+                if not value and not optional:
+                    errors.append(f"{path}: needs at least one item")
+                for i, v in enumerate(value):
+                    _text(v, f"{path}[{i}]", errors)
+        elif base == "bool" and not isinstance(value, bool):
+            errors.append(f"{path}: must be true or false")
+        elif base == "code" and not (isinstance(value, str) and value.strip()):
+            errors.append(f"{path}: must be non-empty code text")
+        elif base == "url" and not (isinstance(value, str) and re.match(r"https?://\S+$", value)):
+            errors.append(f"{path}: must be an http(s) URL")
+        elif base == "image":
+            if not (isinstance(value, str) and value.startswith("/")):
+                errors.append(f"{path}: must be a repo-root path like /assets/...")
+            elif not (ROOT / value.lstrip("/")).is_file():
+                errors.append(f"{path}: image file not found: {value}")
+
+
+def check(kind: str, data: dict) -> list[str]:
+    errors: list[str] = []
+    _check(data, RESUME if kind == "resume" else PORTFOLIO, "", errors)
+    return errors

@@ -1,0 +1,134 @@
+// Fixed resume layout. Do not edit per application: write 박건우_이력서.toml instead.
+// Content strings are plain text; only *...* (bold) is interpreted.
+
+#let accent = rgb("#1f5f7a")
+#let subtle = luma(46%)
+#let rule = luma(90%)
+#let label-width = 75pt
+#let gutter = 8pt
+
+#let opt(d, key) = {
+  let v = d.at(key, default: none)
+  if v == "" or v == () { none } else { v }
+}
+
+// "*굵게*" -> bold, everything else literal text (no Typst markup, so ~ # _ are safe).
+#let rich(s) = {
+  for (i, part) in s.split("*").enumerate() {
+    if calc.odd(i) { strong(part) } else { text(part) }
+  }
+}
+
+#let bullets(items) = list(..items.map(rich))
+
+#let section(title) = block(sticky: true, above: 11pt, below: 8pt, stack(
+  dir: ttb,
+  spacing: 4pt,
+  text(size: 10.8pt, weight: "bold", fill: accent, title),
+  line(length: 100%, stroke: 0.5pt + rule),
+))
+
+#let meta-line(value) = if value != none [
+  #linebreak()
+  #text(size: 7.7pt, fill: subtle, value)
+]
+
+#let entry(e, body: none) = block(breakable: true, below: 0.62em, grid(
+  columns: (label-width, 1fr),
+  column-gutter: gutter,
+  [
+    #text(size: 7.7pt, weight: "semibold", fill: subtle, e.period)
+    #if opt(e, "kind") != none [
+      #linebreak()
+      #text(size: 7.4pt, fill: accent, e.kind)
+    ]
+  ],
+  [
+    #set block(spacing: 0.55em)
+    #text(size: 9.2pt, weight: "bold", e.title)
+    #meta-line(opt(e, "stack"))
+    #meta-line(opt(e, "summary"))
+    #if body != none { v(0.18em); body }
+  ],
+))
+
+#let group(g) = [
+  #text(weight: "bold", fill: accent, if opt(g, "period") != none { g.name + " · " + g.period } else { g.name })
+  #meta-line(opt(g, "stack"))
+  #meta-line(opt(g, "summary"))
+  #bullets(g.bullets)
+]
+
+#let facts(rows) = {
+  set list(spacing: 0.5em)
+  grid(
+    columns: (label-width, 1fr),
+    column-gutter: gutter,
+    align: top + left,
+    inset: (x: 0pt, y: 3.5pt),
+    grid.hline(stroke: 0.5pt + rule),
+    ..rows.filter(((_, items)) => items.len() > 0).map(((label, items)) => (
+      text(size: 9.2pt, weight: "bold", fill: accent, label),
+      pad(top: 1pt, bullets(items)),
+    )).flatten(),
+  )
+}
+
+#let resume(d) = {
+  set document(title: "박건우 이력서", author: "박건우")
+  set page(paper: "a4", margin: (x: 16mm, top: 15mm, bottom: 10mm))
+  set text(lang: "ko", size: 9pt, fill: luma(14%), font: "Noto Sans KR")
+  set par(justify: false, leading: 0.82em)
+  set list(marker: [•], indent: 0.1em, body-indent: 0.5em, spacing: 0.62em)
+  show link: set text(fill: accent)
+
+  grid(
+    columns: (1fr, auto),
+    align: (left, bottom),
+    stack(dir: ttb, spacing: 5pt, text(size: 23pt, weight: "bold")[박건우], text(size: 10.3pt, fill: subtle, d.role)),
+    text(size: 8.3pt)[
+      #link("mailto:ceh20002@naver.com")[ceh20002\@naver.com] · 010-9473-7427
+      #linebreak()
+      #link("https://github.com/pigpgw")[GitHub] · #link("https://www.pigpgw.cloud/")[기술 블로그]
+    ],
+  )
+  v(0.56em)
+  text(size: 10.4pt, weight: "bold", rich(d.headline))
+
+  section("핵심 기술 근거")
+  list(..d.evidence.map(e => [#strong(e.label) · #rich(e.text)]))
+
+  if opt(d, "career") != none {
+    section("경력")
+    for e in d.career {
+      entry(e, body: {
+        for (i, g) in e.at("groups", default: ()).enumerate() {
+          if i > 0 { v(0.12em) }
+          group(g)
+        }
+        if opt(e, "bullets") != none { bullets(e.bullets) }
+      })
+    }
+  }
+
+  if opt(d, "projects") != none {
+    section("프로젝트")
+    for e in d.projects { entry(e, body: bullets(e.bullets)) }
+  }
+
+  if opt(d, "activities") != none {
+    section("교육 · 활동")
+    for e in d.activities { entry(e, body: if opt(e, "bullets") != none { bullets(e.bullets) }) }
+  }
+
+  section("학력")
+  for e in d.education { entry(e) }
+
+  v(5pt)
+  facts((
+    ("병역", d.military),
+    ("어학", d.language),
+    ("자격", d.certifications),
+    ("수상", d.awards),
+  ))
+}
