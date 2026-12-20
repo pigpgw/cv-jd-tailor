@@ -17,9 +17,9 @@ CARD, OPT_CARD = "card", "card?"
 ENTRY = {"period": STR, "kind": OPT_STR, "title": STR, "stack": OPT_STR, "summary": OPT_STR,
          "bullets": OPT_STR_LIST, "card": OPT_CARD}
 GROUP = {"name": STR, "period": OPT_STR, "stack": OPT_STR, "summary": OPT_STR, "bullets": STR_LIST, "card": CARD}
-EVIDENCE = {"label": STR, "text": STR, "card": CARD}
+EVIDENCE = {"label": STR, "text": STR, "card": CARD, "link": "url?"}
 RESUME = {
-    "role": STR, "headline": STR,
+    "role": STR, "headline": STR, "motivation": OPT_STR_LIST,
     "evidence": ("table[]", EVIDENCE, True),
     "career": ("table[]", {**ENTRY, "groups": ("table[]", GROUP, False)}, False),
     "projects": ("table[]", {**ENTRY, "bullets": STR_LIST, "card": CARD}, False),

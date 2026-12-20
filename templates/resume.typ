@@ -95,8 +95,16 @@
   v(0.56em)
   text(size: 10.4pt, weight: "bold", rich(d.headline))
 
+  if opt(d, "motivation") != none {
+    section("지원동기")
+    for (i, m) in d.motivation.enumerate() {
+      if i > 0 { v(0.25em) }
+      par(rich(m))
+    }
+  }
+
   section("핵심 기술 근거")
-  list(..d.evidence.map(e => [#strong(e.label) · #rich(e.text)]))
+  list(..d.evidence.map(e => [#strong(e.label) · #rich(e.text)#if opt(e, "link") != none [ #text(fill: accent, link(e.link)[(관련 글)])]]))
 
   if opt(d, "career") != none {
     section("경력")
