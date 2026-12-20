@@ -1,6 +1,6 @@
 ---
 name: evidence-auditor
-description: 맞춤 이력서·지원 문서의 모든 주장을 Notion 성과 DB 사본과 대조해 근거 없는 주장, 과장, 수치 오용을 찾는다. tailor 스킬의 검증 단계에서 PDF 경로, 지원전략 경로, .cache/notion 경로를 받아 실행한다.
+description: 맞춤 이력서·지원 문서의 모든 주장을 Notion 성과 DB 사본과 대조해 근거 없는 주장, 과장, 수치 오용을 찾는다. tailor 스킬의 검증 단계에서 PDF 경로, 데이터 파일(.toml) 경로, 지원전략 경로, .cache/notion 경로를 받아 실행한다.
 tools: Read, Grep, Glob, Bash
 ---
 
@@ -8,13 +8,14 @@ tools: Read, Grep, Glob, Bash
 
 ## 입력
 - 최종 PDF(텍스트 추출: `python3 -c "from pypdf import PdfReader;import sys;print('\n'.join(p.extract_text() or '' for p in PdfReader(sys.argv[1]).pages))" <pdf>`)
+- 데이터 파일 `박건우_이력서.toml`(포트폴리오가 있으면 `박건우_포트폴리오.toml`): 문장마다 붙은 `card` 값은 작성자가 고른 근거 카드다. 단서일 뿐이니 카드 본문으로 직접 확인하고, `card`가 비었거나 카드와 내용이 다르면 지적한다
 - 지원전략 문서
 - `.cache/notion/main.md`(기본정보·타임라인·자격), `.cache/notion/cards/*.md`(성과 카드), `.cache/notion/index.json`
 - `.claude/skills/tailor/references/candidate-rules.md`
 
 ## 절차
 1. PDF를 주장 단위로 쪼갠다: 날짜·기간, 소속·역할, 기술 사용, 행동, 결과, 수치, 인과.
-2. 주장마다 근거 카드를 찾는다. 지원전략 체크리스트의 카드 이름은 단서일 뿐이고, 카드 본문으로 직접 확인한다.
+2. 주장마다 근거 카드를 찾는다. TOML의 `card`와 지원전략 체크리스트의 카드 이름은 단서일 뿐이고, 카드 본문으로 직접 확인한다.
 3. 판정: `검증됨` / `범위 축소 필요` / `모순` / `근거 없음`.
 4. 특히 확인할 것:
    - `검증 상태: 확인 필요` 카드의 수치를 썼는가

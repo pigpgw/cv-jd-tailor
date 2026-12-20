@@ -25,9 +25,9 @@
 
 ## C. 파일 확인 (메인 세션)
 
-`validate_package.py`, `verify_claims.py`를 실행하고 PDF를 직접 렌더해서 본다.
+`build.py`, `validate_package.py`, `verify_claims.py`를 실행하고 `.작업자료/render/*.png`를 직접 본다.
 
-- 컴파일 성공 후 PDF가 있다
+- `build.py`가 오류 없이 끝났고 PDF가 있다. `.typ`를 손으로 고치지 않았다
 - 추출 텍스트에서 섹션 순서와 중요한 문자가 유지된다
 - 제목이 페이지 끝에 홀로 남거나 잘리지 않는다
 - 링크가 구체적이고 클릭되며 공고와 관련 있다

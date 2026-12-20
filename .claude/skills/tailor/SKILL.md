@@ -45,7 +45,7 @@ argument-hint: <공고 URL | 공고 텍스트 | 공고 파일 경로>
 
 1. 빌드하고 [CLAUDE.md의 검증 명령](../../../CLAUDE.md#검증)을 실행한다. `verify_claims.py`가 근거 없는 수치나 `확인 필요` 카드의 수치를 찾으면 고친다.
 2. 검토 에이전트 두 개를 **동시에** 실행한다. 서로의 결과를 보여 주지 않는다.
-   - `evidence-auditor`: PDF, 전략 문서, `.cache/notion/` 경로를 준다. 문장마다 카드 근거를 대조한다.
+   - `evidence-auditor`: PDF, `.toml` 데이터 파일, 전략 문서, `.cache/notion/` 경로를 준다. 포트폴리오가 있으면 그 PDF와 `.toml`도 준다. 문장마다 카드 근거를 대조한다.
    - `recruiter-scan`: 공고 원문 경로와 PDF 경로**만** 준다. 작성 의도나 카드를 알려 주지 않는다.
 3. 결과를 [review.md](references/review.md)의 순서로 합쳐 한 번에 고치고, 다시 렌더해서 1과 2를 한 번 더 돌린다. 사실·컴파일·레이아웃 실패가 남았을 때만 더 반복한다.
 
