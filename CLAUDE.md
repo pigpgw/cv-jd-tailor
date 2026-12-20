@@ -9,7 +9,7 @@
   - 성과 DB(`43c7caa087bd814f8aaaeca2f1934c99`): 성과·트러블슈팅 하나가 카드 하나. 속성은 경험·유형·기여·검증 상태·공개 범위·기술·근거 링크, 본문은 상황→원인→판단→구현→결과(측정 조건)→표현→원본 자료
 - Notion은 Composio CLI로 읽는다. `python3 .claude/skills/tailor/scripts/notion_snapshot.py`가 `.cache/notion/`에 읽기 전용 사본을 만든다. 사본은 손으로 고치지 않고, 사실을 고칠 때는 Notion을 고친다.
 - 우선순위: 사용자의 최신 정정 > Notion > 그 밖의 모든 것. 이전 지원 산출물(`workflow/`)은 표현 참고일 뿐 사실 근거가 아니다.
-- 사용자가 새 사실을 알려 주거나 정정하면, 지원 문서에만 반영하지 말고 Notion 카드 반영을 제안한다.
+- 사용자가 새 사실을 알려 주거나 정정하면, 지원 문서에만 반영하지 말고 Notion 카드 반영을 제안한다. 카드 확인·추가·수정은 `/card`([card 스킬](.claude/skills/card/SKILL.md))로 한다.
 
 ## 사실 규칙
 
@@ -43,7 +43,7 @@
 ```sh
 python3 -m pip install --user --break-system-packages pypdf   # 처음 한 번 (Homebrew Python)
 dir='workflow/지원전/회사명_공고ID'
-python3 .claude/skills/tailor/scripts/check.py "$dir"   # 빌드 → 패키지 검사 → PDF 수치 대조
+python3 .claude/skills/tailor/scripts/check.py "$dir"   # 빌드 → 패키지 검사 → PDF 수치 대조 → 근거 카드 검사
 python3 scripts/check_public_tree.py
 python3 -m unittest discover -s scripts -p 'test_*.py'
 ```

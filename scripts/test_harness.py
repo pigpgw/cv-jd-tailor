@@ -5,6 +5,8 @@ from pathlib import Path
 import shutil
 import subprocess
 import sys
+import tempfile
+import os
 from tempfile import TemporaryDirectory
 import unittest
 
@@ -189,6 +191,34 @@ class DuplicateIdTest(unittest.TestCase):
         self.assertEqual(posting_ids("https://www.saramin.co.kr/zf_user/jobs/view?rec_idx=55587432&utm_source=abc123"), {"55587432"})
         self.assertEqual(posting_ids("https://www.wanted.co.kr/wd/123456?ref=x99999"), {"123456"})
         self.assertEqual(posting_ids("131873"), {"131873"})
+
+
+@unittest.skipUnless(shutil.which("typst"), "typst not installed")
+class CheckCardsTest(unittest.TestCase):
+    def test_card_reference_forbidden_phrase_and_identifier(self):
+        (ROOT / ".cache").mkdir(exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=ROOT / ".cache") as tmp:
+            snap, folder = Path(tmp) / "notion", Path(tmp) / "예시_1"
+            (snap / "cards").mkdir(parents=True)
+            folder.mkdir()
+            title = "진행 상태 표시 카드"
+            (snap / "index.json").write_text(json.dumps({"cards": [
+                {"id": "c1", "title": title, "검증 상태": "확인됨"}]}, ensure_ascii=False), encoding="utf-8")
+            (snap / "cards" / "c1.md").write_text(
+                '---\n## 표현\n- 쓰면 안 되는 표현: "이탈률 N% 감소", "문의 0건"\n', encoding="utf-8")
+            data = (ROOT / "templates/resume.example.toml").read_text(encoding="utf-8")
+            data = data.replace('text = "요청 접수와 장시간 작업을 큐로 분리해 타임아웃 충돌을 없앴습니다."',
+                                'text = "진행 단계 표시로 이탈률 12% 감소, ACMEORG 저장소."', 1)
+            data = data.replace('card = "예시 카드 제목"', f'card = "{title}"', 1)
+            (folder / "박건우_이력서.toml").write_text(data, encoding="utf-8")
+            (Path(tmp) / "blocklist.txt").write_text("# test\nACMEORG\n", encoding="utf-8")
+            subprocess.run([sys.executable, str(SCRIPTS / "build.py"), str(folder)], check=True, capture_output=True)
+            result = subprocess.run([sys.executable, str(SCRIPTS / "check_cards.py"), str(folder)],
+                                    capture_output=True, text=True, env={**os.environ, "NOTION_SNAPSHOT": str(snap), "IDENTIFIER_BLOCKLIST": str(Path(tmp) / "blocklist.txt")})
+            self.assertEqual(result.returncode, 1)
+            self.assertIn("이탈률 N% 감소", result.stdout)
+            self.assertIn("ACMEORG", result.stdout)
+            self.assertIn("card not in snapshot: 예시 카드 제목", result.stdout)
 
 
 class PublicTreeTest(unittest.TestCase):

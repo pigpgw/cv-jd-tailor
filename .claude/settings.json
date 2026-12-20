@@ -5,6 +5,7 @@
       "Bash(python3 .claude/skills/tailor/scripts/build.py:*)",
       "Bash(python3 .claude/skills/tailor/scripts/check.py:*)",
       "Bash(python3 .claude/skills/tailor/scripts/check_duplicate.py:*)",
+      "Bash(python3 .claude/skills/tailor/scripts/check_cards.py:*)",
       "Bash(python3 .claude/skills/tailor/scripts/pick_cases.py:*)",
       "Bash(python3 .claude/skills/tailor/scripts/validate_package.py:*)",
       "Bash(python3 .claude/skills/tailor/scripts/verify_claims.py:*)",

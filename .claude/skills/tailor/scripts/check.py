@@ -6,6 +6,8 @@
 1. build.py           TOML schema → PDF → page PNGs (resume ≤ 2 pages, portfolio ≤ 3)
 2. validate_package   layout, analysis/strategy structure, stubs, PDF text, forbidden phrases
 3. verify_claims      every number in each PDF exists in a 확인됨 card or the main page
+4. check_cards        TOML `card` titles exist; cited cards' forbidden expressions and
+                      internal identifiers are absent from the PDFs
 
 Stops after a failed build (later steps would check stale PDFs). Exit 0 only if all pass.
 The review agents (evidence-auditor, recruiter-scan) still run after this.
@@ -37,6 +39,7 @@ def main() -> int:
     ok = run("validate_package.py", "--root", str(folder), "--require-pdf")
     for pdf in sorted(folder.glob("박건우_*.pdf")):
         ok = run("verify_claims.py", str(pdf)) and ok
+    ok = run("check_cards.py", str(folder)) and ok
     print("\nPASS all mechanical gates" if ok else "\nFAIL — see errors above")
     return 0 if ok else 1
 

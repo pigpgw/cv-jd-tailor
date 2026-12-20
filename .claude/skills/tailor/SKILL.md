@@ -44,7 +44,7 @@ argument-hint: <공고 URL | 공고 텍스트 | 공고 파일 경로>
 
 ## 4. 검증
 
-1. `python3 .claude/skills/tailor/scripts/check.py <폴더>`를 실행한다. 빌드, 패키지 검사, 이력서·포트폴리오 PDF의 수치 대조를 한 번에 한다. `PASS`가 나올 때까지 TOML만 고친다.
+1. `python3 .claude/skills/tailor/scripts/check.py <폴더>`를 실행한다. 빌드, 패키지 검사, PDF 수치 대조, 근거 카드 검사(`card` 제목, 카드의 쓰면 안 되는 표현, 내부 식별자)를 한 번에 한다. `PASS`가 나올 때까지 TOML만 고친다. `WARN`은 `확인 필요` 카드를 인용했다는 뜻이니 그 카드의 수치가 빠졌는지 본다.
 2. 검토 에이전트 두 개를 **동시에** 실행한다. 서로의 결과를 보여 주지 않는다.
    - `evidence-auditor`: PDF, `.toml` 데이터 파일, 전략 문서, `.cache/notion/` 경로를 준다. 포트폴리오가 있으면 그 PDF와 `.toml`도 준다. 문장마다 카드 근거를 대조한다.
    - `recruiter-scan`: 공고 원문 경로와 PDF 경로**만** 준다. 작성 의도나 카드를 알려 주지 않는다.
@@ -55,7 +55,7 @@ argument-hint: <공고 URL | 공고 텍스트 | 공고 파일 경로>
 - 공고 식별·마감일·출처
 - 만든 파일
 - 쓴 카드(직접·인접)와 공고 항목 중 근거가 없어 뺀 것
-- 검증 결과: 컴파일, `validate_package`, `verify_claims`, 두 검토 에이전트의 남은 지적
+- 검증 결과: `check.py`의 오류·경고, 두 검토 에이전트의 남은 지적
 - 사용자가 확인해야 할 것(필수 자격 미충족, `확인 필요` 카드라 못 쓴 수치 등)
 
 제출, 업로드, `지원후` 보관은 사용자가 따로 요청할 때만 한다. 사용자가 제출했다고 하면 `archive.py`로 보관한다([ledger.md](references/ledger.md#제출-후-기록)).

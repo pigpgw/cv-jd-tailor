@@ -52,3 +52,8 @@ Notion에서 옮겨 온, 경험을 쓸 때의 분류와 표현 경계다. 카드
 | subprocess library | Python `subprocess` 모듈 |
 | arialabel | `aria-label` |
 | Styled-Components | styled-components |
+
+
+## 제출물에 쓰지 않는 식별자
+
+`일반화 필요` 카드의 내부 식별자(회사 저장소·조직명, 고객 브랜드, 내부 Agent·인덱스·저장소 이름, 이슈 번호, 계정 ID)는 제출물에 쓰지 않는다. 목록은 개인 자료라 `assets/식별자_차단목록.txt`(Git 제외, 한 줄에 정규식 하나)에 두고, `check_cards.py`가 이력서·포트폴리오 PDF를 검사한다. 고객사명은 "○○ 고객 프로젝트"처럼 소속을 밝히는 문맥에서만 쓴다.
