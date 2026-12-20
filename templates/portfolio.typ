@@ -49,7 +49,7 @@
 
 #let case(c, n, total) = {
   pagebreak(weak: true)
-  text(size: 8.5pt, fill: primary, weight: "bold")[#c.label #h(1fr) CASE #str(n) / #str(total)]
+  text(size: 8.5pt, fill: primary, weight: "bold")[CASE #if n < 10 [0]#str(n) #h(8pt) #c.label]
   v(4pt)
   text(size: 18pt, weight: "bold", fill: primary, c.title)
   v(4pt)
