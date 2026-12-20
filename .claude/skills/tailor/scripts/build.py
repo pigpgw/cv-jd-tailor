@@ -25,7 +25,7 @@ from doc_schema import ROOT, check  # noqa: E402
 FONTS = ROOT / "templates/fonts"
 DOCS = {
     "resume": ("박건우_이력서", "/templates/resume.typ", "resume", 2),
-    "portfolio": ("박건우_포트폴리오", "/templates/portfolio.typ", "portfolio", None),
+    "portfolio": ("박건우_포트폴리오", "/templates/portfolio.typ", "portfolio", 3),
 }
 
 
@@ -68,7 +68,7 @@ def build(folder: Path, kind: str) -> list[str]:
     pages = len(list(render.glob(f"{stem}-*.png")))
     print(f"OK {stem}.pdf · {pages} page(s) · render: {render.relative_to(ROOT)}")
     if max_pages and pages > max_pages:
-        return [f"{stem}: {pages} pages (limit {max_pages}) — cut weaker bullets, do not change the template"]
+        return [f"{stem}: {pages} pages (limit {max_pages}) — cut weaker bullets or cases, do not change the template"]
     return []
 
 

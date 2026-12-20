@@ -34,6 +34,7 @@ claude
 | --- | --- |
 | `python3 .claude/skills/tailor/scripts/notion_snapshot.py` | Notion 메인 페이지와 성과 DB를 `.cache/notion/`에 읽기 전용으로 복사 |
 | `python3 .claude/skills/tailor/scripts/build.py <지원폴더>` | `박건우_이력서.toml`·`박건우_포트폴리오.toml`을 검사하고 고정 양식으로 PDF·PNG 생성 |
+| `python3 .claude/skills/tailor/scripts/pick_cases.py <지원폴더> --role .. --headline .. --case ..` | 사례모음에서 사례를 골라 공고용 `박건우_포트폴리오.toml` 생성(최대 3개, AI 활용 사례 자동 포함) |
 | `python3 .claude/skills/tailor/scripts/validate_package.py --root <지원폴더> --require-pdf` | 파일 배치, 채용분석·지원전략 구조, PDF 텍스트, 금지 문구 검사 |
 | `python3 .claude/skills/tailor/scripts/verify_claims.py <PDF>` | PDF의 모든 수치가 `확인됨` 카드나 메인 페이지에 있는지 대조 |
 | `python3 scripts/check_public_tree.py` | 개인 자료가 Git 인덱스에 올라갔는지 검사 |

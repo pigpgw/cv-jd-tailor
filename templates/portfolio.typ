@@ -1,3 +1,4 @@
+// Fixed portfolio layout: a compact header, then one page per case. At most 3 pages (build.py enforces).
 // Fixed portfolio layout. Do not edit per application: write 박건우_포트폴리오.toml instead.
 // Content strings are plain text; only *...* (bold) is interpreted. Image paths are repo-root paths ("/assets/...").
 
@@ -19,7 +20,7 @@
 
 #let bullets(items) = list(..items.map(rich))
 
-#let heading-block(title, color: primary) = block(above: 10pt, below: 5pt, text(fill: color, weight: "bold", size: 10.5pt, title))
+#let heading-block(title, color: primary) = block(above: 7pt, below: 4pt, sticky: true, text(fill: color, weight: "bold", size: 10pt, title))
 
 #let metrics(rows) = table(
   columns: (1.4fr, 1fr, 1fr, 2fr),
@@ -42,22 +43,22 @@
   #raw(c.source, lang: c.at("lang", default: none), block: true)
 ]
 
-#let figure-block(img) = block(above: 9pt, breakable: false, width: 100%)[
-  #align(center, image(img.path, width: 100%, height: 72mm, fit: "contain"))
+#let figure-block(img) = block(above: 7pt, breakable: false, width: 100%)[
+  #align(center, image(img.path, width: 100%, height: 88mm, fit: "contain"))
   #if opt(img, "caption") != none { align(center, text(size: 8pt, fill: muted, img.caption)) }
 ]
 
 #let case(c, n, total) = {
-  pagebreak(weak: true)
+  if n > 1 { pagebreak() } else { line(length: 100%, stroke: 1pt + primary); v(6pt) }
   text(size: 8.5pt, fill: primary, weight: "bold")[CASE #if n < 10 [0]#str(n) #h(8pt) #c.label]
   v(4pt)
-  text(size: 18pt, weight: "bold", fill: primary, c.title)
-  v(4pt)
+  text(size: 15pt, weight: "bold", fill: primary, c.title)
+  v(3pt)
   text(size: 8.5pt, fill: muted)[#c.period · 본인 담당: #c.role]
   if opt(c, "stack") != none { linebreak(); text(size: 8.5pt, fill: muted, c.stack) }
-  v(5pt)
+  v(4pt)
   line(length: 100%, stroke: 0.7pt + border)
-  if opt(c, "context") != none { block(above: 6pt, text(size: 9pt, rich(c.context))) }
+  if opt(c, "context") != none { block(above: 5pt, text(size: 9pt, fill: muted, rich(c.context))) }
   heading-block("문제")
   bullets(c.problem)
   if opt(c, "decision") != none { heading-block("판단"); bullets(c.decision) }
@@ -77,31 +78,29 @@
 
 #let portfolio(d) = {
   set document(title: "박건우 포트폴리오", author: "박건우")
-  set page(paper: "a4", margin: (x: 18mm, top: 16mm, bottom: 17mm), footer: context [
+  set page(paper: "a4", margin: (x: 16mm, top: 13mm, bottom: 14mm), footer: context [
     #set text(size: 8.5pt, fill: muted)
     박건우 · Engineering Portfolio #h(1fr) #counter(page).display()
   ])
-  set text(font: "Noto Sans KR", size: 10pt, fill: rgb("24313d"), lang: "ko")
-  set par(leading: 0.65em, spacing: 8pt)
-  set list(indent: 11pt, body-indent: 5pt, spacing: 6pt)
+  set text(font: "Noto Sans KR", size: 9.3pt, fill: rgb("24313d"), lang: "ko")
+  set par(leading: 0.6em, spacing: 6pt)
+  set list(indent: 9pt, body-indent: 5pt, spacing: 4.5pt)
   show link: set text(fill: accent)
 
-  // cover
-  text(size: 9pt, fill: primary, weight: "bold", d.role)
-  v(8pt)
-  text(size: 26pt, weight: "bold", fill: primary)[박건우]
-  v(4pt)
-  text(size: 9.5pt)[
-    #link("mailto:ceh20002@naver.com")[ceh20002\@naver.com] · 010-9473-7427 ·
-    #link("https://github.com/pigpgw")[GitHub] · #link("https://www.pigpgw.cloud/")[기술 블로그]
-  ]
-  v(10pt)
-  line(length: 100%, stroke: 0.7pt + border)
-  block(above: 10pt, text(size: 12pt, weight: "bold", fill: primary, rich(d.headline)))
-  if opt(d, "summary") != none { bullets(d.summary) }
-  heading-block("사례")
+  // compact header: the first case starts on the same page
+  grid(
+    columns: (1fr, auto),
+    align: (left + bottom, right + bottom),
+    stack(dir: ttb, spacing: 4pt, text(size: 22pt, weight: "bold", fill: primary)[박건우], text(size: 9.5pt, fill: muted, d.role)),
+    text(size: 8.5pt)[
+      #link("mailto:ceh20002@naver.com")[ceh20002\@naver.com] · 010-9473-7427
+      #linebreak()
+      #link("https://github.com/pigpgw")[GitHub] · #link("https://www.pigpgw.cloud/")[기술 블로그]
+    ],
+  )
+  block(above: 8pt, below: 4pt, text(size: 11pt, weight: "bold", fill: primary, rich(d.headline)))
+  if opt(d, "summary") != none { text(size: 9pt, bullets(d.summary)) }
+  v(6pt)
   let total = d.cases.len()
-  enum(..d.cases.enumerate().map(((i, c)) => [#strong(c.title) #h(4pt) #text(size: 8.5pt, fill: muted, c.label)]))
-
   for (i, c) in d.cases.enumerate() { case(c, i + 1, total) }
 }

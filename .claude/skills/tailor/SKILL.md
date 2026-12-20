@@ -33,10 +33,11 @@ argument-hint: <공고 URL | 공고 텍스트 | 공고 파일 경로>
 
 **Typst는 쓰지 않는다.** 레이아웃은 `templates/resume.typ`, `templates/portfolio.typ`에 고정돼 있고, 지원마다 바뀌는 것은 TOML 데이터뿐이다.
 
-1. `templates/resume.example.toml`(포트폴리오는 `portfolio.example.toml`)의 형식을 그대로 따른다. 키를 새로 만들지 않는다.
+1. 이력서는 `templates/resume.example.toml`의 형식을 그대로 따른다. 키를 새로 만들지 않는다.
+   포트폴리오는 [writing.md의 포트폴리오 기준](references/writing.md#포트폴리오)대로 사례를 고르고 `python3 .claude/skills/tailor/scripts/pick_cases.py <폴더> --role ... --headline ... --case <사례> ...`로 만든다(최대 3쪽, AI 활용 사례 자동 포함).
 2. 문자열은 일반 텍스트다. 굵게는 `*...*`만 쓰고, `#`, `\~` 같은 Typst 문법은 쓰지 않는다.
 3. 문장마다 `card`(이력서 evidence·포트폴리오 case)에 근거 카드 제목을 적는다. 렌더되지 않고 검수에만 쓴다.
-4. `python3 .claude/skills/tailor/scripts/build.py <폴더>`로 빌드한다. 스키마 오류가 나면 TOML만 고친다. 이력서가 2쪽을 넘으면 약한 bullet을 뺀다. 양식·글자 크기·여백을 바꿔서 맞추지 않는다.
+4. `python3 .claude/skills/tailor/scripts/build.py <폴더>`로 빌드한다. 스키마 오류가 나면 TOML만 고친다. 이력서가 2쪽, 포트폴리오가 3쪽을 넘으면 약한 bullet이나 사례를 뺀다. 양식·글자 크기·여백을 바꿔서 맞추지 않는다.
 5. `.작업자료/render/*.png`를 열어 줄바꿈·잘림·빈 페이지를 눈으로 확인한다.
 
 [writing.md](references/writing.md)의 기준으로 쓴다. 문장은 고른 카드의 `써도 되는 표현`에서 출발하고, 공고 언어에 맞춰 다듬되 의미를 넓히지 않는다.

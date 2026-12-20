@@ -13,6 +13,7 @@ SCRIPTS = ROOT / ".claude/skills/tailor/scripts"
 VALIDATOR = SCRIPTS / "validate_package.py"
 VERIFIER = SCRIPTS / "verify_claims.py"
 BUILDER = SCRIPTS / "build.py"
+PICKER = SCRIPTS / "pick_cases.py"
 
 
 class PackageValidationTest(unittest.TestCase):
@@ -143,6 +144,42 @@ class BuildTest(unittest.TestCase):
         self.assertIn("Typst markup", result.stdout)
         self.assertIn("role2: unknown key", result.stdout)
         self.assertFalse((self.folder / "박건우_이력서.pdf").exists())
+
+
+class PickCasesTest(unittest.TestCase):
+    """Portfolio cases are copied verbatim from the library, the AI case is forced in, and at most 3 fit."""
+
+    def setUp(self):
+        import tomllib
+        self.tomllib = tomllib
+        self.dir = Path(self.enterContext(TemporaryDirectory()))
+        example = tomllib.loads((ROOT / "templates/portfolio.example.toml").read_text(encoding="utf-8"))["cases"][0]
+        text = (ROOT / "templates/portfolio.example.toml").read_text(encoding="utf-8")
+        body = text[text.index("\n[[cases]]") + 1:]
+        ai = body.replace(f'title = "{example["title"]}"', 'title = "명세 기반 AI 개발 예시"', 1)
+        others = [body.replace(f'title = "{example["title"]}"', f'title = "사례 {i}"', 1) for i in range(1, 4)]
+        self.library = self.dir / "library.toml"
+        self.library.write_text("\n".join([ai, *others]), encoding="utf-8")
+        self.cases = tomllib.loads(self.library.read_text(encoding="utf-8"))["cases"]
+
+    def pick(self, *cases):
+        args = [sys.executable, str(PICKER), str(self.dir / "out"), "--library", str(self.library),
+                "--role", "역할", "--headline", "제목"]
+        for case in cases:
+            args += ["--case", case]
+        return subprocess.run(args, capture_output=True, text=True, check=False)
+
+    def test_ai_case_added_and_copied_verbatim(self):
+        result = self.pick("사례 2")
+        self.assertEqual(result.returncode, 0, result.stdout)
+        out = self.tomllib.loads((self.dir / "out/박건우_포트폴리오.toml").read_text(encoding="utf-8"))
+        self.assertEqual([c["title"] for c in out["cases"]], ["명세 기반 AI 개발 예시", "사례 2"])
+        self.assertEqual(out["cases"][1], self.cases[2])
+
+    def test_more_than_three_cases_fail(self):
+        result = self.pick("사례 1", "사례 2", "사례 3")
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("at most 3", result.stdout)
 
 
 class PublicTreeTest(unittest.TestCase):
