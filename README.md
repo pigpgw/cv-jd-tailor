@@ -21,7 +21,7 @@ claude
 | [templates/public/](templates/public/) | Typst 이력서·포트폴리오 양식 |
 | [scripts/](scripts/) | 공개 경계 검사와 테스트 |
 
-`workflow/`, `assets/`, `db/`, `tmp/`, `.cache/`는 개인 자료라 Git에 올리지 않습니다.
+`workflow/`, `assets/`, `.cache/`는 개인 자료라 Git에 올리지 않습니다.
 
 ## 준비
 

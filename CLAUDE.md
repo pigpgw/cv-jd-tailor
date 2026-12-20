@@ -30,10 +30,10 @@
 | `workflow/지원전/{폴더}/.작업자료/` | `{폴더명}_채용분석.md`, `{폴더명}_지원전략.md`, 온라인 입력 수정안 등 | 제외 |
 | `workflow/지원후/` | 제출 확인 후 보관본. **수정·재생성·삭제 금지**. 지원 이력은 `00_지원이력.md` | 제외 |
 | `workflow/00_제외공고_재지원금지.md` | 지원하지 않기로 한 공고와 재지원 금지 기록. 중복 확인 때 함께 본다 | 제외 |
-| `assets/` | 공용 포트폴리오·이력서 원본, 경험별 이미지(`code-sync/`, `dgm-unitone/`, `common/`) | 제외 |
+| `assets/` | 공용 포트폴리오(`portfolio/`)·이력서(`resume/`) 원본, 경험별 이미지(`code-sync/`, `dgm-unitone/`) | 제외 |
 | `templates/public/` | Typst 양식. 신규 이력서는 `compact-resume.typ` | 포함 |
 | `.claude/` | 스킬, 검토 에이전트, 검증 스크립트 | 포함 |
-| `.cache/`, `tmp/`, `db/` | Notion 사본, 임시 렌더, 과거 로컬 자료 | 제외 |
+| `.cache/` | Notion 사본(`notion_snapshot.py`가 생성) | 제외 |
 
 - 같은 공고는 기존 폴더를 다시 쓰고, 같은 회사의 다른 공고는 폴더를 나눈다. 이력서 파일명에 공고 ID나 상태를 넣지 않는다.
 - 제출·외부 업로드는 사용자가 따로 요청할 때만 한다. 제출이 확인되면 `workflow/지원후/`로 옮기고 이력을 기록한다([ledger.md](.claude/skills/tailor/references/ledger.md)).
