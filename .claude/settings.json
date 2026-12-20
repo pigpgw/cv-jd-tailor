@@ -1,0 +1,17 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python3 .claude/skills/tailor/scripts/notion_snapshot.py:*)",
+      "Bash(python3 .claude/skills/tailor/scripts/build.py:*)",
+      "Bash(python3 .claude/skills/tailor/scripts/pick_cases.py:*)",
+      "Bash(python3 .claude/skills/tailor/scripts/validate_package.py:*)",
+      "Bash(python3 .claude/skills/tailor/scripts/verify_claims.py:*)",
+      "Bash(python3 scripts/check_public_tree.py)",
+      "Bash(python3 -m unittest discover -s scripts -p 'test_*.py')",
+      "Bash(typst compile:*)",
+      "Bash(composio execute NOTION_GET_PAGE_MARKDOWN:*)",
+      "Bash(composio execute NOTION_QUERY_DATABASE:*)",
+      "Bash(composio execute NOTION_RETRIEVE_PAGE:*)"
+    ]
+  }
+}
