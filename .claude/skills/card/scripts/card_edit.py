@@ -4,14 +4,16 @@
   python3 .claude/skills/card/scripts/card_edit.py find <title substring>
   python3 .claude/skills/card/scripts/card_edit.py apply <spec.json>
   python3 .claude/skills/card/scripts/card_edit.py create <spec.json>
+  python3 .claude/skills/card/scripts/card_edit.py archive <page id> [<page id> ...]
 
 apply spec:  {"id": "<page id>", "edits": [{"old": "<exact text>", "new": "<text>"}],
               "props": {"검증 상태": "확인됨", "제목": "...", "근거 링크": "...", "기술": ["React"]},
               "archive": false}
 create spec: {"props": {"제목": "...", "경험": "...", "유형": "...", "기여": "...", "검증 상태": "...",
               "공개 범위": "...", "기술": [...], "근거 링크": "..."}, "body": "## 상황\\n..."}
+An apply spec may also be a JSON list of such objects; all are applied, then one refresh.
 `old` must match the card's current Markdown exactly (read it from .cache/notion/cards/<id>.md).
-Refreshes the snapshot afterwards so later checks see the change.
+Refreshes the snapshot once afterwards so later checks see the change.
 """
 
 from __future__ import annotations
@@ -59,8 +61,19 @@ def refresh() -> None:
     subprocess.run([sys.executable, str(ROOT / ".claude/skills/tailor/scripts/notion_snapshot.py")], check=False)
 
 
+def apply_one(spec: dict) -> None:
+    if spec.get("edits"):
+        composio("NOTION_UPDATE_PAGE_MARKDOWN", {"page_id": spec["id"], "type": "update_content",
+                 "update_content": {"content_updates": [{"old_str": e["old"], "new_str": e["new"]}
+                                                        for e in spec["edits"]]}})
+    if spec.get("props"):
+        composio("NOTION_UPDATE_PAGE", {"page_id": spec["id"], "properties": page_props(spec["props"])})
+    if spec.get("archive"):
+        composio("NOTION_UPDATE_PAGE", {"page_id": spec["id"], "archived": True})
+
+
 def main() -> int:
-    if len(sys.argv) < 3 or sys.argv[1] not in {"find", "apply", "create"}:
+    if len(sys.argv) < 3 or sys.argv[1] not in {"find", "apply", "create", "archive"}:
         print(__doc__)
         return 2
     command, arg = sys.argv[1], " ".join(sys.argv[2:])
@@ -70,6 +83,13 @@ def main() -> int:
             if arg in card["title"]:
                 print(f"{card['id']}  [{card['경험']} · {card['검증 상태']}]  {card['title']}")
                 print(f"    {SNAPSHOT / 'cards' / (card['id'] + '.md')}")
+        return 0
+
+    if command == "archive":
+        for page_id in sys.argv[2:]:
+            composio("NOTION_UPDATE_PAGE", {"page_id": page_id, "archived": True})
+            print(f"archived {page_id}")
+        refresh()
         return 0
 
     spec = json.loads(Path(arg).read_text(encoding="utf-8"))
@@ -83,15 +103,9 @@ def main() -> int:
                                                  "replace_content": {"new_str": spec["body"]}})
         print(f"created {page_id}")
     else:
-        if spec.get("edits"):
-            composio("NOTION_UPDATE_PAGE_MARKDOWN", {"page_id": spec["id"], "type": "update_content",
-                     "update_content": {"content_updates": [{"old_str": e["old"], "new_str": e["new"]}
-                                                            for e in spec["edits"]]}})
-        if spec.get("props"):
-            composio("NOTION_UPDATE_PAGE", {"page_id": spec["id"], "properties": page_props(spec["props"])})
-        if spec.get("archive"):
-            composio("NOTION_UPDATE_PAGE", {"page_id": spec["id"], "archived": True})
-        print(f"updated {spec['id']}")
+        for one in spec if isinstance(spec, list) else [spec]:
+            apply_one(one)
+            print(f"updated {one['id']}")
     refresh()
     return 0
 
