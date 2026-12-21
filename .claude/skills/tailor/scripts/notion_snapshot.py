@@ -30,6 +30,11 @@ CARD_DB = "43c7caa087bd814f8aaaeca2f1934c99"
 PROJECT_DBS = {"43a7caa087bd814a8d5ce805d3d2ccca": "SKALA Digital Audit"}
 PROJECT_MAP = {"내 기여": "기여", "기술 키워드": "기술", "근거 링크": "근거 링크", "유형": "유형"}
 PROPERTIES = ("경험", "유형", "기여", "검증 상태", "공개 범위", "기술", "근거 링크")
+# The only allowed values, defined in CLAUDE.md. A card outside them is reported, not rewritten.
+ALLOWED = {
+    "유형": {"트러블슈팅", "성능 최적화", "설계 판단", "기술 검토", "기능 구현", "성과"},
+    "기여": {"개인", "팀 중 본인 담당", "팀 중 본인 주도", "팀 전체"},
+}
 # Rate limits, 5xx and timeouts from Composio/Notion are retried; anything else fails at once.
 TRANSIENT = re.compile(r"rate|HTTP 5\d\d|unexpected response|timed? ?out|temporar|unavailable", re.I)
 
@@ -72,6 +77,16 @@ def plain(prop: dict) -> str:
 
 def page_markdown(page_id: str) -> str:
     return composio("NOTION_GET_PAGE_MARKDOWN", {"page_id": page_id}).get("markdown", "")
+
+
+def unknown_values(cards: list[dict]) -> list[str]:
+    """Cards whose 유형 or 기여 is empty or not in ALLOWED, one line each."""
+    return [
+        f"{card['title']}: {name}={card.get(name) or '(비어 있음)'}"
+        for card in cards
+        for name, allowed in ALLOWED.items()
+        if card.get(name) not in allowed
+    ]
 
 
 def query_cards(database_id: str = CARD_DB) -> list[dict]:
@@ -147,6 +162,8 @@ def main() -> int:
 
     unverified = sum(card.get("검증 상태") != "확인됨" for card in cards)
     print(f"Snapshot {snapshot['generated_at']}: {len(cards)} cards ({unverified} 확인 필요) -> {args.out}")
+    for line in unknown_values(cards):
+        print(f"WARN 정의되지 않은 값 {line}")
     return 0
 
 

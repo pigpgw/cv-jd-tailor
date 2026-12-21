@@ -268,5 +268,23 @@ class PublicTreeTest(unittest.TestCase):
         self.assertNotIn(private.name, leaked.stdout + leaked.stderr)
 
 
+class SnapshotVocabularyTest(unittest.TestCase):
+    def test_unknown_values_are_reported(self):
+        sys.path.insert(0, str(SCRIPTS))
+        try:
+            from notion_snapshot import unknown_values
+        finally:
+            sys.path.remove(str(SCRIPTS))
+        cards = [
+            {"title": "맞음", "유형": "성능 최적화", "기여": "팀 중 본인 주도"},
+            {"title": "옛 값", "유형": "설계 결정", "기여": "단독"},
+            {"title": "빈 값", "유형": "트러블슈팅"},
+        ]
+        self.assertEqual(
+            unknown_values(cards),
+            ["옛 값: 유형=설계 결정", "옛 값: 기여=단독", "빈 값: 기여=(비어 있음)"],
+        )
+
+
 if __name__ == "__main__":
     unittest.main()
