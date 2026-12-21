@@ -131,9 +131,23 @@ def _first_page(data: dict, errors: list[str]) -> None:
             errors.append(f"evidence[{i}].text: {len(plain(e['text']))} chars > {EVIDENCE_TEXT_MAX} — one claim, details go in career bullets")
 
 
+def _noun_endings(data: dict, errors: list[str]) -> None:
+    """Resume bullets and evidence end in a result noun (개조식), not '~습니다.'"""
+    items = [(f"evidence[{i}].text", e.get("text")) for i, e in enumerate(data.get("evidence") or [])]
+    for i, c in enumerate(data.get("career") or []):
+        for j, g in enumerate(c.get("groups") or []):
+            items += [(f"career[{i}].groups[{j}].bullets[{k}]", b) for k, b in enumerate(g.get("bullets") or [])]
+    for i, p in enumerate(data.get("projects") or []):
+        items += [(f"projects[{i}].bullets[{k}]", b) for k, b in enumerate(p.get("bullets") or [])]
+    for path, text in items:
+        if isinstance(text, str) and re.search(r"다[.)\]]*\s*$", text.strip()):
+            errors.append(f"{path}: end with a result noun (개조식: ~개선/~단축/~확보), not a sentence ending in '다.'")
+
+
 def check(kind: str, data: dict) -> list[str]:
     errors: list[str] = []
     _check(data, RESUME if kind == "resume" else PORTFOLIO, "", errors)
     if kind == "resume":
         _first_page(data, errors)
+        _noun_endings(data, errors)
     return errors

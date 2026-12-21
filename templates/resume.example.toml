@@ -20,14 +20,14 @@ awards = ["예시 수상 · 2024.02.24"]
 
 [[evidence]]
 label = "비동기 처리"
-text = "요청 접수와 장시간 작업을 큐로 분리해 타임아웃 충돌을 없앴습니다."
+text = "장시간 작업 요청 시 타임아웃 충돌 발생 → 요청 접수와 작업을 큐로 분리해 해결"
 card = "예시 카드 제목"
 # link는 선택. 이 근거를 깊게 다룬 글이 있을 때만, 로그인 없이 열리는 주소로.
 link = "https://www.pigpgw.cloud/"
 
 [[evidence]]
 label = "조회 성능"
-text = "실행계획을 확인하고 인덱스를 추가해 조회 시간을 *13.9ms → 7.8ms*로 줄였습니다."
+text = "주문 조회에서 실행계획 분석 후 인덱스 추가 → *13.9ms → 7.8ms* 단축"
 card = "예시 카드 제목"
 
 [[career]]
@@ -41,8 +41,8 @@ card = ["예시 카드 제목", "두 번째 예시 카드"]
   stack = "React · TypeScript"
   summary = "서비스가 무엇인지 한 문장으로 설명합니다"
   bullets = [
-    "상황 → 본인 행동 → 구현 → 결과 순서의 문장입니다.",
-    "카드 하나의 근거만 담은 두 번째 문장입니다.",
+    "[도메인] 문제 발생 → 해결 기법 도입 및 결과 확보",
+    "카드 하나의 근거만 담은 두 번째 bullet",
   ]
 
   [[career.groups]]
@@ -51,7 +51,7 @@ card = "예시 카드 제목"
   period = "2025.10 ~ 2025.12"
   stack = "Python · AWS Lambda"
   summary = "고객 프로젝트라면 관계를 정확히 씁니다"
-  bullets = ["예시 문장입니다."]
+  bullets = ["예시 bullet"]
 
 [[projects]]
 card = "예시 카드 제목"
@@ -60,7 +60,7 @@ kind = "팀 프로젝트"
 title = "예시 프로젝트 · 한 줄 제목"
 stack = "React · Yjs"
 summary = "프로젝트가 무엇인지 한 문장으로 설명합니다"
-bullets = ["예시 문장입니다."]
+bullets = ["예시 bullet"]
 
 [[activities]]
 period = "2024.07 ~ 2024.11"

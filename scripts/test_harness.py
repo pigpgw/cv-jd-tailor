@@ -158,6 +158,14 @@ class BuildTest(unittest.TestCase):
         self.assertEqual(result.returncode, 1)
         self.assertIn("motivation: 240 chars", result.stdout)
 
+    def test_sentence_ending_bullet_fails(self):
+        data = self.folder / "박건우_이력서.toml"
+        text = data.read_text(encoding="utf-8").replace('"예시 bullet"', '"예시 문장입니다."', 1)
+        data.write_text(text, encoding="utf-8")
+        result = self.build()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("개조식", result.stdout)
+
 class PickCasesTest(unittest.TestCase):
     """Portfolio cases are copied verbatim from the library, the AI case is forced in, and at most 3 fit."""
 
@@ -217,8 +225,8 @@ class CheckCardsTest(unittest.TestCase):
             (snap / "cards" / "c1.md").write_text(
                 '---\n## 표현\n- 쓰면 안 되는 표현: "이탈률 N% 감소", "문의 0건"\n', encoding="utf-8")
             data = (ROOT / "templates/resume.example.toml").read_text(encoding="utf-8")
-            data = data.replace('text = "요청 접수와 장시간 작업을 큐로 분리해 타임아웃 충돌을 없앴습니다."',
-                                'text = "진행 단계 표시로 이탈률 12% 감소, ACMEORG 저장소."', 1)
+            data = data.replace('text = "장시간 작업 요청 시 타임아웃 충돌 발생 → 요청 접수와 작업을 큐로 분리해 해결"',
+                                'text = "진행 단계 표시로 이탈률 12% 감소, ACMEORG 저장소"', 1)
             data = data.replace('card = "예시 카드 제목"', f'card = "{title}"', 1)
             (folder / "박건우_이력서.toml").write_text(data, encoding="utf-8")
             (Path(tmp) / "blocklist.txt").write_text("# test\nACMEORG\n", encoding="utf-8")
