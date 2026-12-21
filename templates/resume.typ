@@ -65,15 +65,17 @@
   bullets(g.bullets)
 })
 
-#let facts(rows) = grid(
-  columns: (40pt, 1fr),
-  row-gutter: 9pt,
-  align: top + left,
-  ..rows.filter(((_, items)) => items.len() > 0).map(((label, items)) => (
-    text(weight: "bold", fill: accent, label),
-    stack(dir: ttb, spacing: 6pt, ..items.map(rich)),
-  )).flatten(),
-)
+#let fact(item) = {
+  let parts = item.split(" · ")
+  let (name, date) = if parts.len() > 1 { (parts.slice(0, -1), parts.last()) } else { (parts, "") }
+  grid(
+    columns: (1fr, auto),
+    column-gutter: 10pt,
+    align: (left + top, right + top),
+    [#text(weight: "bold", name.first())#if name.len() > 1 [ #h(6pt) #text(size: 9pt, fill: subtle, name.slice(1).join(" · "))]],
+    text(size: 8.5pt, fill: subtle, date),
+  )
+}
 
 #let resume(d) = {
   set document(title: "박건우 이력서", author: "박건우")
@@ -137,11 +139,11 @@
   section("학력")
   for (n, e) in d.education.enumerate() { if n == 0 { block(above: 0pt, row(e)) } else { row(e) } }
 
-  section("병역 · 어학 · 자격 · 수상")
-  facts((
-    ("병역", d.military),
-    ("어학", d.language),
-    ("자격", d.certifications),
-    ("수상", d.awards),
-  ))
+  // one section each; an item "이름 · 기관 · 날짜" renders as "이름  기관 ........ 날짜"
+  for (title, items) in (("자격증", d.certifications), ("어학", d.language), ("수상", d.awards), ("병역", d.military)) {
+    if items.len() > 0 {
+      section(title)
+      for (n, item) in items.enumerate() { block(above: if n == 0 { 0pt } else { 9pt }, fact(item)) }
+    }
+  }
 }
