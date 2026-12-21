@@ -130,7 +130,12 @@
 
   if opt(d, "activities") != none {
     section("교육 · 활동")
-    for (n, e) in d.activities.enumerate() { if n == 0 { block(above: 0pt, row(e)) } else { row(e) } }
+    for (n, e) in d.activities.enumerate() {
+      block(breakable: true, above: if n == 0 { 0pt } else { 14pt }, below: 0pt, {
+        block(sticky: true, below: 0pt, row(e))
+        if opt(e, "bullets") != none { bullets(e.bullets) }
+      })
+    }
   }
 
   section("학력")
