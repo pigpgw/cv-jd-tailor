@@ -20,7 +20,7 @@
 
 #let bullets(items) = list(..items.map(rich))
 
-#let heading-block(title, color: primary) = block(above: 7pt, below: 4pt, sticky: true, text(fill: color, weight: "bold", size: 10pt, title))
+#let heading-block(title, color: primary) = block(above: 11pt, below: 6pt, sticky: true, stack(dir: ltr, spacing: 5pt, box(width: 3pt, height: 10pt, fill: color, radius: 1pt), text(fill: color, weight: "bold", size: 10.5pt, title)))
 
 #let metrics(rows) = table(
   columns: (1.4fr, 1fr, 1fr, 2fr),
@@ -58,17 +58,23 @@
   if opt(c, "stack") != none { linebreak(); text(size: 8.5pt, fill: muted, c.stack) }
   v(4pt)
   line(length: 100%, stroke: 0.7pt + border)
-  if opt(c, "context") != none { block(above: 5pt, text(size: 9pt, fill: muted, rich(c.context))) }
-  heading-block("문제")
-  bullets(c.problem)
-  if opt(c, "decision") != none { heading-block("판단"); bullets(c.decision) }
+  if opt(c, "context") != none { block(above: 7pt, text(size: 9.5pt, fill: muted, rich(c.context))) }
+  // result first: the reader sees the outcome before the detail
+  block(above: 9pt, width: 100%, inset: (x: 10pt, y: 8pt), fill: accent.lighten(92%), stroke: (left: 3pt + accent), radius: (right: 3pt))[
+    #text(weight: "bold", fill: accent, size: 10.5pt)[결과]
+    #v(2pt)
+    #if opt(c, "metrics") != none { metrics(c.metrics); v(4pt) }
+    #bullets(c.result)
+  ]
+  if opt(c, "decision") != none {
+    grid(columns: (1fr, 1fr), column-gutter: 14pt,
+      [#heading-block("문제") #bullets(c.problem)],
+      [#heading-block("판단") #bullets(c.decision)])
+  } else { heading-block("문제"); bullets(c.problem) }
   heading-block("구현")
   bullets(c.implementation)
-  if opt(c, "code") != none { v(4pt); codeblock(c.code) }
-  heading-block("결과", color: accent)
-  if opt(c, "metrics") != none { metrics(c.metrics); v(4pt) }
-  bullets(c.result)
-  if opt(c, "limits") != none { heading-block("한계와 다음 단계"); bullets(c.limits) }
+  if opt(c, "code") != none { v(6pt); codeblock(c.code) }
+  if opt(c, "limits") != none { heading-block("한계와 다음 단계", color: muted); bullets(c.limits) }
   for img in c.at("images", default: ()) { figure-block(img) }
   if opt(c, "links") != none {
     v(6pt)
@@ -82,10 +88,12 @@
     #set text(size: 8.5pt, fill: muted)
     박건우 · Engineering Portfolio #h(1fr) #counter(page).display()
   ])
-  set text(font: "Noto Sans KR", size: 9.3pt, fill: rgb("24313d"), lang: "ko")
-  set par(leading: 0.6em, spacing: 6pt)
-  set list(indent: 9pt, body-indent: 5pt, spacing: 4.5pt)
+  set text(font: "Noto Sans KR", size: 9.8pt, fill: rgb("24313d"), lang: "ko")
+  set par(leading: 0.72em, spacing: 8pt)
+  set list(marker: text(fill: accent)[•], indent: 4pt, body-indent: 6pt, spacing: 7pt)
   show link: set text(fill: accent)
+  // keep Korean words whole at line breaks (like CSS word-break: keep-all)
+  show regex("[가-힣][가-힣·]*[가-힣]|[가-힣]"): it => box(it)
 
   // compact header: the first case starts on the same page
   grid(
