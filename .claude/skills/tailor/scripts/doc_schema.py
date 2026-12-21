@@ -19,7 +19,7 @@ ENTRY = {"period": STR, "kind": OPT_STR, "title": STR, "stack": OPT_STR, "summar
 GROUP = {"name": STR, "period": OPT_STR, "stack": OPT_STR, "summary": OPT_STR, "bullets": STR_LIST, "card": CARD}
 EVIDENCE = {"label": STR, "text": STR, "card": CARD, "link": "url?"}
 RESUME = {
-    "role": STR, "headline": STR, "motivation": OPT_STR_LIST,
+    "role": STR, "headline": STR, "motivation": OPT_STR_LIST, "photo": "image?",
     "evidence": ("table[]", EVIDENCE, True),
     "career": ("table[]", {**ENTRY, "groups": ("table[]", GROUP, False)}, False),
     "projects": ("table[]", {**ENTRY, "bullets": STR_LIST, "card": CARD}, False),

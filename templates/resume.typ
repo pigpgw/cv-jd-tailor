@@ -82,9 +82,12 @@
   set list(marker: [•], indent: 0.1em, body-indent: 0.5em, spacing: 0.62em)
   show link: set text(fill: accent)
 
+  let photo = opt(d, "photo")
   grid(
-    columns: (1fr, auto),
-    align: (left, bottom),
+    columns: if photo != none { (auto, 1fr, auto) } else { (1fr, auto) },
+    column-gutter: 5mm,
+    align: if photo != none { (left, bottom, bottom) } else { (left, bottom) },
+    ..if photo != none { (box(clip: true, radius: 1.5pt, image(photo, width: 19mm, height: 25mm, fit: "cover")),) },
     stack(dir: ttb, spacing: 5pt, text(size: 23pt, weight: "bold")[박건우], text(size: 10.3pt, fill: subtle, d.role)),
     text(size: 8.3pt)[
       #link("mailto:ceh20002@naver.com")[ceh20002\@naver.com] · 010-9473-7427
