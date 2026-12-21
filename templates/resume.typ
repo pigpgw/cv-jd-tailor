@@ -18,9 +18,9 @@
   }
 }
 
-#let bullets(items) = block(above: 5pt, list(..items.map(rich)))
+#let bullets(items) = block(above: 7pt, list(..items.map(rich)))
 
-#let section(title) = block(sticky: true, above: 16pt, below: 9pt, stack(
+#let section(title) = block(sticky: true, above: 22pt, below: 11pt, stack(
   dir: ttb,
   spacing: 4pt,
   text(size: 12pt, weight: "bold", fill: accent, title),
@@ -40,16 +40,25 @@
   if items.len() > 0 { block(above: 5pt, below: 0pt, text(size: 8.5pt, fill: subtle, items.join("  |  "))) }
 }
 
-#let note(value) = if value != none { block(above: 5pt, below: 0pt, text(size: 9pt, fill: ink.lighten(25%), value)) }
+#let note(value) = if value != none { block(above: 6.5pt, below: 0pt, text(size: 9pt, fill: ink.lighten(25%), value)) }
 
-#let entry(e) = block(breakable: true, above: 13pt, below: 0pt, {
+#let entry(e) = block(breakable: true, above: 16pt, below: 0pt, {
   head(e.title, e.period)
   meta(opt(e, "kind"), opt(e, "stack"))
   note(opt(e, "summary"))
   if opt(e, "bullets") != none { bullets(e.bullets) }
 })
 
-#let group(g) = block(breakable: true, above: 11pt, below: 0pt, {
+// activities / education: one compact row "title  summary ........ period"
+#let row(e) = block(breakable: false, above: 9pt, below: 0pt, grid(
+  columns: (1fr, auto),
+  column-gutter: 10pt,
+  align: (left + top, right + top),
+  [#text(weight: "bold", e.title)#if opt(e, "summary") != none [ #h(6pt) #text(size: 9pt, fill: subtle, e.summary)]],
+  text(size: 8.5pt, fill: subtle, e.period),
+))
+
+#let group(g) = block(breakable: true, above: 15pt, below: 0pt, {
   head(g.name, if opt(g, "period") != none { g.period } else { "" }, size: 10pt, fill: accent)
   meta(opt(g, "stack"))
   note(opt(g, "summary"))
@@ -57,12 +66,12 @@
 })
 
 #let facts(rows) = grid(
-  columns: (52pt, 1fr),
-  row-gutter: 7pt,
+  columns: (40pt, 1fr),
+  row-gutter: 9pt,
   align: top + left,
   ..rows.filter(((_, items)) => items.len() > 0).map(((label, items)) => (
     text(weight: "bold", fill: accent, label),
-    stack(dir: ttb, spacing: 5pt, ..items.map(rich)),
+    stack(dir: ttb, spacing: 6pt, ..items.map(rich)),
   )).flatten(),
 )
 
@@ -70,8 +79,8 @@
   set document(title: "박건우 이력서", author: "박건우")
   set page(paper: "a4", margin: (x: 17mm, top: 15mm, bottom: 12mm))
   set text(lang: "ko", size: 9.5pt, fill: ink, font: "Noto Sans KR")
-  set par(justify: false, leading: 0.75em)
-  set list(marker: text(fill: subtle)[•], indent: 2pt, body-indent: 6pt, spacing: 7pt)
+  set par(justify: false, leading: 0.8em)
+  set list(marker: text(fill: subtle)[•], indent: 2pt, body-indent: 6pt, spacing: 8.5pt)
   show link: set text(fill: accent)
   // keep Korean words whole at line breaks (like CSS word-break: keep-all)
   show regex("[가-힣][가-힣·]*[가-힣]|[가-힣]"): it => box(it)
@@ -122,13 +131,13 @@
 
   if opt(d, "activities") != none {
     section("교육 · 활동")
-    for e in d.activities { entry(e) }
+    for (n, e) in d.activities.enumerate() { if n == 0 { block(above: 0pt, row(e)) } else { row(e) } }
   }
 
   section("학력")
-  for e in d.education { entry(e) }
+  for (n, e) in d.education.enumerate() { if n == 0 { block(above: 0pt, row(e)) } else { row(e) } }
 
-  section("기타")
+  section("병역 · 어학 · 자격 · 수상")
   facts((
     ("병역", d.military),
     ("어학", d.language),
