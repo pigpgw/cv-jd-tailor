@@ -25,6 +25,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[4]
 MAIN_PAGE = "3c77caa087bd80ff9d73f63aeeebb4d7"
 CARD_DB = "43c7caa087bd814f8aaaeca2f1934c99"
+# Project-level achievement DBs under the main page, with their own schema. Rows are mapped onto
+# 성과 DB properties: 상태 "검증 완료" -> 검증 상태 "확인됨"; other text properties go into the body.
+PROJECT_DBS = {"43a7caa087bd814a8d5ce805d3d2ccca": "SKALA Digital Audit"}
+PROJECT_MAP = {"내 기여": "기여", "기술 키워드": "기술", "근거 링크": "근거 링크", "유형": "유형"}
 PROPERTIES = ("경험", "유형", "기여", "검증 상태", "공개 범위", "기술", "근거 링크")
 # Rate limits, 5xx and timeouts from Composio/Notion are retried; anything else fails at once.
 TRANSIENT = re.compile(r"rate|HTTP 5\d\d|unexpected response|timed? ?out|temporar|unavailable", re.I)
@@ -70,10 +74,10 @@ def page_markdown(page_id: str) -> str:
     return composio("NOTION_GET_PAGE_MARKDOWN", {"page_id": page_id}).get("markdown", "")
 
 
-def query_cards() -> list[dict]:
+def query_cards(database_id: str = CARD_DB) -> list[dict]:
     rows, cursor = [], None
     while True:
-        args = {"database_id": CARD_DB, "page_size": 100}
+        args = {"database_id": database_id, "page_size": 100}
         if cursor:
             args["start_cursor"] = cursor
         data = composio("NOTION_QUERY_DATABASE", args)
@@ -106,8 +110,24 @@ def main() -> int:
                 "url": row.get("url"),
                 **{name: plain(props[name]) for name in PROPERTIES if name in props},
             })
+        extras = {}
+        for db, experience in PROJECT_DBS.items():
+            for row in query_cards(db):
+                props = row["properties"]
+                title = next(plain(p) for p in props.values() if p.get("type") == "title")
+                card = {"id": row["id"].replace("-", ""), "title": title, "last_edited": row.get("last_edited_time"),
+                        "url": row.get("url"), "경험": experience, "공개 범위": "공개",
+                        "검증 상태": "확인됨" if plain(props.get("상태", {})) == "검증 완료" else "확인 필요"}
+                for src, dst in PROJECT_MAP.items():
+                    if src in props:
+                        card[dst] = plain(props[src]) or (props[src].get("url") or "")
+                texts = [f"- {name}: {plain(prop) or prop.get('url') or ''}" for name, prop in props.items()
+                         if prop.get("type") in ("rich_text", "url") and name not in PROJECT_MAP and (plain(prop) or prop.get("url"))]
+                extras[card["id"]] = "## 속성\n" + "\n".join(texts) + "\n\n" if texts else ""
+                cards.append(card)
         with ThreadPoolExecutor(max_workers=args.workers) as pool:
             bodies = list(pool.map(page_markdown, [card["id"] for card in cards]))
+        bodies = [extras.get(card["id"], "") + body for card, body in zip(cards, bodies)]
         main_md = page_markdown(MAIN_PAGE)
     except RuntimeError as exc:
         print(f"ERROR {exc}")

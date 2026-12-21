@@ -1,11 +1,10 @@
 // Fixed resume layout. Do not edit per application: write 박건우_이력서.toml instead.
 // Content strings are plain text; only *...* (bold) is interpreted.
+// Single column: each entry is "title ........ period" / meta line / bullets.
 
-#let accent = rgb("#1f5f7a")
-#let subtle = luma(46%)
-#let rule = luma(90%)
-#let label-width = 75pt
-#let gutter = 8pt
+#let ink = rgb("1f2933")
+#let accent = rgb("1f5f7a")
+#let subtle = rgb("6b7785")
 
 #let opt(d, key) = {
   let v = d.at(key, default: none)
@@ -19,67 +18,60 @@
   }
 }
 
-#let bullets(items) = list(..items.map(rich))
+#let bullets(items) = block(above: 5pt, list(..items.map(rich)))
 
-#let section(title) = block(sticky: true, above: 14pt, below: 8pt, stack(
+#let section(title) = block(sticky: true, above: 16pt, below: 9pt, stack(
   dir: ttb,
   spacing: 4pt,
-  text(size: 11.5pt, weight: "bold", fill: accent, title),
-  line(length: 100%, stroke: 0.8pt + accent.lighten(55%)),
+  text(size: 12pt, weight: "bold", fill: accent, title),
+  line(length: 100%, stroke: 1pt + accent),
 ))
 
-#let meta-line(value) = if value != none {
-  block(above: 4.5pt, below: 0pt, text(size: 8pt, fill: subtle, value))
+// title (left) and period (right) on one line
+#let head(title, period, size: 10.5pt, fill: ink) = grid(
+  columns: (1fr, auto),
+  align: (left + bottom, right + bottom),
+  text(size: size, weight: "bold", fill: fill, title),
+  text(size: 8.5pt, fill: subtle, period),
+)
+
+#let meta(..parts) = {
+  let items = parts.pos().filter(p => p != none)
+  if items.len() > 0 { block(above: 5pt, below: 0pt, text(size: 8.5pt, fill: subtle, items.join("  |  "))) }
 }
 
-#let entry(e, body: none) = block(breakable: true, below: 0.9em, grid(
-  columns: (label-width, 1fr),
-  column-gutter: gutter,
-  [
-    #text(size: 7.7pt, weight: "semibold", fill: subtle, e.period)
-    #if opt(e, "kind") != none [
-      #linebreak()
-      #text(size: 7.4pt, fill: accent, e.kind)
-    ]
-  ],
-  [
-    #set block(spacing: 0.55em)
-    #text(size: 9.8pt, weight: "bold", e.title)
-    #meta-line(opt(e, "stack"))
-    #meta-line(opt(e, "summary"))
-    #if body != none { v(0.35em); body }
-  ],
-))
+#let note(value) = if value != none { block(above: 5pt, below: 0pt, text(size: 9pt, fill: ink.lighten(25%), value)) }
 
-#let group(g) = block(breakable: true, inset: (left: 7pt), stroke: (left: 1.6pt + accent.lighten(50%)), [
-  #text(size: 9.6pt, weight: "bold", fill: accent, g.name)#if opt(g, "period") != none [ #h(4pt) #text(size: 8pt, weight: "regular", fill: subtle, g.period)]
-  #meta-line(opt(g, "stack"))
-  #meta-line(opt(g, "summary"))
-  #v(0.3em)
-  #bullets(g.bullets)
-])
+#let entry(e) = block(breakable: true, above: 13pt, below: 0pt, {
+  head(e.title, e.period)
+  meta(opt(e, "kind"), opt(e, "stack"))
+  note(opt(e, "summary"))
+  if opt(e, "bullets") != none { bullets(e.bullets) }
+})
 
-#let facts(rows) = {
-  set list(spacing: 0.5em)
-  grid(
-    columns: (label-width, 1fr),
-    column-gutter: gutter,
-    align: top + left,
-    inset: (x: 0pt, y: 3.5pt),
-    grid.hline(stroke: 0.5pt + rule),
-    ..rows.filter(((_, items)) => items.len() > 0).map(((label, items)) => (
-      text(size: 9.2pt, weight: "bold", fill: accent, label),
-      pad(top: 1pt, bullets(items)),
-    )).flatten(),
-  )
-}
+#let group(g) = block(breakable: true, above: 11pt, below: 0pt, {
+  head(g.name, if opt(g, "period") != none { g.period } else { "" }, size: 10pt, fill: accent)
+  meta(opt(g, "stack"))
+  note(opt(g, "summary"))
+  bullets(g.bullets)
+})
+
+#let facts(rows) = grid(
+  columns: (52pt, 1fr),
+  row-gutter: 7pt,
+  align: top + left,
+  ..rows.filter(((_, items)) => items.len() > 0).map(((label, items)) => (
+    text(weight: "bold", fill: accent, label),
+    stack(dir: ttb, spacing: 5pt, ..items.map(rich)),
+  )).flatten(),
+)
 
 #let resume(d) = {
   set document(title: "박건우 이력서", author: "박건우")
-  set page(paper: "a4", margin: (x: 16mm, top: 15mm, bottom: 10mm))
-  set text(lang: "ko", size: 9.3pt, fill: luma(14%), font: "Noto Sans KR")
-  set par(justify: false, leading: 0.78em)
-  set list(marker: text(fill: accent)[•], indent: 0.1em, body-indent: 0.55em, spacing: 0.85em)
+  set page(paper: "a4", margin: (x: 17mm, top: 15mm, bottom: 12mm))
+  set text(lang: "ko", size: 9.5pt, fill: ink, font: "Noto Sans KR")
+  set par(justify: false, leading: 0.75em)
+  set list(marker: text(fill: subtle)[•], indent: 2pt, body-indent: 6pt, spacing: 7pt)
   show link: set text(fill: accent)
   // keep Korean words whole at line breaks (like CSS word-break: keep-all)
   show regex("[가-힣][가-힣·]*[가-힣]|[가-힣]"): it => box(it)
@@ -89,44 +81,35 @@
     columns: if photo != none { (auto, 1fr, auto) } else { (1fr, auto) },
     column-gutter: 5mm,
     align: if photo != none { (left, bottom, bottom) } else { (left, bottom) },
-    ..if photo != none { (box(clip: true, radius: 1.5pt, image(photo, width: 19mm, height: 25mm, fit: "cover")),) },
-    stack(dir: ttb, spacing: 5pt, text(size: 23pt, weight: "bold")[박건우], text(size: 10.3pt, fill: subtle, d.role)),
-    text(size: 8.3pt)[
+    ..if photo != none { (box(clip: true, radius: 2pt, image(photo, width: 20mm, height: 26mm, fit: "cover")),) },
+    stack(dir: ttb, spacing: 6pt, text(size: 24pt, weight: "bold")[박건우], text(size: 10.5pt, fill: subtle, d.role)),
+    align(right, text(size: 8.8pt)[
       #link("mailto:ceh20002@naver.com")[ceh20002\@naver.com] · 010-9473-7427
       #linebreak()
-      #link("https://github.com/pigpgw")[GitHub] · #link("https://www.pigpgw.cloud/")[기술 블로그]
-    ],
+      #link("https://github.com/pigpgw")[github.com/pigpgw] · #link("https://www.pigpgw.cloud/")[기술 블로그]
+    ]),
   )
-  v(0.56em)
-  text(size: 10.4pt, weight: "bold", rich(d.headline))
+  block(above: 12pt, below: 0pt, text(size: 11pt, weight: "bold", rich(d.headline)))
 
   if opt(d, "motivation") != none {
     section("지원동기")
     for (i, m) in d.motivation.enumerate() {
-      if i > 0 { v(0.25em) }
+      if i > 0 { v(0.3em) }
       par(rich(m))
     }
   }
 
-  section("핵심 기술 근거")
-  grid(
-    columns: (label-width + 30pt, 1fr),
-    column-gutter: gutter,
-    row-gutter: 9pt,
-    ..d.evidence.map(e => (
-      text(size: 9.3pt, weight: "bold", fill: accent, e.label),
-      [#rich(e.text)#if opt(e, "link") != none [ #text(fill: accent, link(e.link)[(관련 글)])]],
-    )).flatten(),
-  )
+  section("핵심 역량")
+  list(spacing: 8pt, ..d.evidence.map(e => [#text(weight: "bold", fill: accent, e.label) #h(3pt) #rich(e.text)#if opt(e, "link") != none [ #link(e.link)[(관련 글)]]]))
 
   if opt(d, "career") != none {
     section("경력")
-    for e in d.career {
-      entry(e, body: {
-        for (i, g) in e.at("groups", default: ()).enumerate() {
-          if i > 0 { v(0.7em) }
-          group(g)
-        }
+    for (n, e) in d.career.enumerate() {
+      block(breakable: true, above: if n == 0 { 0pt } else { 14pt }, below: 0pt, {
+        head(e.title, e.period, size: 11pt)
+        meta(opt(e, "kind"), opt(e, "stack"))
+        note(opt(e, "summary"))
+        for g in e.at("groups", default: ()) { group(g) }
         if opt(e, "bullets") != none { bullets(e.bullets) }
       })
     }
@@ -134,18 +117,18 @@
 
   if opt(d, "projects") != none {
     section("프로젝트")
-    for e in d.projects { entry(e, body: bullets(e.bullets)) }
+    for (n, e) in d.projects.enumerate() { if n == 0 { block(above: 0pt, entry(e)) } else { entry(e) } }
   }
 
   if opt(d, "activities") != none {
     section("교육 · 활동")
-    for e in d.activities { entry(e, body: if opt(e, "bullets") != none { bullets(e.bullets) }) }
+    for e in d.activities { entry(e) }
   }
 
   section("학력")
   for e in d.education { entry(e) }
 
-  v(5pt)
+  section("기타")
   facts((
     ("병역", d.military),
     ("어학", d.language),
