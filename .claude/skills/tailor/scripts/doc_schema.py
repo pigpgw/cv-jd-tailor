@@ -112,7 +112,28 @@ def _check(data: dict, spec: dict, where: str, errors: list[str]) -> None:
                 errors.append(f"{path}: image file not found: {value}")
 
 
+# First page must open with strengths, not a wall of self-introduction (writing.md "첫 페이지").
+# Limits are characters, sized to the template: ~1 rendered line of headline, ~3 lines of motivation.
+HEADLINE_MAX, MOTIVATION_MAX, EVIDENCE_TEXT_MAX = 50, 230, 120
+
+
+def _first_page(data: dict, errors: list[str]) -> None:
+    plain = lambda v: v.replace("*", "")
+    if isinstance(data.get("headline"), str) and len(plain(data["headline"])) > HEADLINE_MAX:
+        errors.append(f"headline: {len(plain(data['headline']))} chars > {HEADLINE_MAX} — keep it to one line")
+    motivation = data.get("motivation")
+    if isinstance(motivation, list):
+        total = sum(len(plain(m)) for m in motivation if isinstance(m, str))
+        if total > MOTIVATION_MAX:
+            errors.append(f"motivation: {total} chars > {MOTIVATION_MAX} — 2~3 lines; the evidence below carries the proof")
+    for i, e in enumerate(data.get("evidence") or []):
+        if isinstance(e, dict) and isinstance(e.get("text"), str) and len(plain(e["text"])) > EVIDENCE_TEXT_MAX:
+            errors.append(f"evidence[{i}].text: {len(plain(e['text']))} chars > {EVIDENCE_TEXT_MAX} — one claim, details go in career bullets")
+
+
 def check(kind: str, data: dict) -> list[str]:
     errors: list[str] = []
     _check(data, RESUME if kind == "resume" else PORTFOLIO, "", errors)
+    if kind == "resume":
+        _first_page(data, errors)
     return errors

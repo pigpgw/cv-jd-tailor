@@ -148,6 +148,16 @@ class BuildTest(unittest.TestCase):
         self.assertFalse((self.folder / "박건우_이력서.pdf").exists())
 
 
+    def test_long_first_page_fails(self):
+        data = self.folder / "박건우_이력서.toml"
+        text = data.read_text(encoding="utf-8")
+        long = "가" * 240
+        text = text.replace(text[text.index("motivation = ["):text.index("]", text.index("motivation = [")) + 1], f'motivation = ["{long}"]')
+        data.write_text(text, encoding="utf-8")
+        result = self.build()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("motivation: 240 chars", result.stdout)
+
 class PickCasesTest(unittest.TestCase):
     """Portfolio cases are copied verbatim from the library, the AI case is forced in, and at most 3 fit."""
 
