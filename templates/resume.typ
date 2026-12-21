@@ -18,7 +18,7 @@
   }
 }
 
-#let bullets(items) = block(above: 9pt, list(..items.map(rich)))
+#let bullets(items) = block(above: 8pt, list(..items.map(rich)))
 
 #let section(title) = block(sticky: true, above: 22pt, below: 11pt, stack(
   dir: ttb,
@@ -40,11 +40,11 @@
   if items.len() > 0 { block(above: 5pt, below: 0pt, text(size: 8.5pt, fill: subtle, items.join("  |  "))) }
 }
 
-#let note(value) = if value != none { block(above: 6.5pt, below: 0pt, text(size: 9pt, fill: ink.lighten(25%), value)) }
+#let note(value) = if value != none { block(above: 5pt, below: 0pt, text(size: 9.3pt, fill: ink, value)) }
 
 #let entry(e) = block(breakable: true, above: 16pt, below: 0pt, {
   // header lines stay with the first bullet: no orphaned project title at a page end
-  block(sticky: true, below: 0pt, { head(e.title, e.period); meta(opt(e, "kind"), opt(e, "stack")); note(opt(e, "summary")) })
+  block(sticky: true, below: 0pt, { head(e.title, e.period); meta(opt(e, "kind")); note(opt(e, "summary")); meta(opt(e, "stack")) })
   if opt(e, "bullets") != none { bullets(e.bullets) }
 })
 
@@ -58,7 +58,7 @@
 ))
 
 #let group(g) = block(breakable: true, above: 15pt, below: 0pt, {
-  block(sticky: true, below: 0pt, { head(g.name, if opt(g, "period") != none { g.period } else { "" }, size: 10pt, fill: accent); meta(opt(g, "stack")); note(opt(g, "summary")) })
+  block(sticky: true, below: 0pt, { head(g.name, if opt(g, "period") != none { g.period } else { "" }, size: 10pt, fill: accent); note(opt(g, "summary")); meta(opt(g, "stack")) })
   bullets(g.bullets)
 })
 
@@ -77,9 +77,9 @@
 #let resume(d) = {
   set document(title: "박건우 이력서", author: "박건우")
   set page(paper: "a4", margin: (x: 17mm, top: 15mm, bottom: 12mm))
-  set text(lang: "ko", size: 9.5pt, fill: ink, font: "Noto Sans KR")
+  set text(lang: "ko", size: 9.8pt, fill: ink, font: "Noto Sans KR")
   set par(justify: false, leading: 0.9em)
-  set list(marker: text(fill: subtle)[•], indent: 2pt, body-indent: 6pt, spacing: 12pt)
+  set list(marker: text(fill: subtle)[•], indent: 2pt, body-indent: 6pt, spacing: 9pt)
   show link: set text(fill: accent)
   // keep Korean words whole at line breaks (like CSS word-break: keep-all)
   show regex("[가-힣][가-힣·]*[가-힣]|[가-힣]"): it => box(it)
@@ -108,7 +108,7 @@
   }
 
   section("핵심 역량")
-  list(spacing: 13pt, ..d.evidence.map(e => [#text(weight: "bold", fill: accent, e.label) #h(3pt) #rich(e.text)#if opt(e, "link") != none [ #link(e.link)[(관련 글)]]]))
+  list(spacing: 9pt, ..d.evidence.map(e => [#text(weight: "bold", fill: accent, e.label) #h(6pt) #rich(e.text)#if opt(e, "link") != none [ #link(e.link)[(관련 글)]]]))
 
   if opt(d, "career") != none {
     section("경력")

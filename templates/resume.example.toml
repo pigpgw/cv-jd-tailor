@@ -41,8 +41,8 @@ card = ["예시 카드 제목", "두 번째 예시 카드"]
   stack = "React · TypeScript"
   summary = "서비스가 무엇인지 한 문장으로 설명합니다"
   bullets = [
-    "[도메인] 문제 발생 → 해결 기법 도입 및 결과 확보",
-    "카드 하나의 근거만 담은 두 번째 bullet",
+    "*조회 1,200ms → 80ms*  [도메인] 문제의 원인을 찾아 해결 기법 적용",
+    "*결과 제목*  카드 하나의 근거만 담은 두 번째 bullet",
   ]
 
   [[career.groups]]
@@ -51,7 +51,7 @@ card = "예시 카드 제목"
   period = "2025.10 ~ 2025.12"
   stack = "Python · AWS Lambda"
   summary = "고객 프로젝트라면 관계를 정확히 씁니다"
-  bullets = ["예시 bullet"]
+  bullets = ["*결과 제목*  예시 bullet"]
 
 [[projects]]
 card = "예시 카드 제목"
@@ -60,7 +60,7 @@ kind = "팀 프로젝트"
 title = "예시 프로젝트 · 한 줄 제목"
 stack = "React · Yjs"
 summary = "프로젝트가 무엇인지 한 문장으로 설명합니다"
-bullets = ["예시 bullet"]
+bullets = ["*결과 제목*  예시 bullet"]
 
 [[activities]]
 period = "2024.07 ~ 2024.11"

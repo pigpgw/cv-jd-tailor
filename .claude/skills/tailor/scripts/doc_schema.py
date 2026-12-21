@@ -115,7 +115,7 @@ def _check(data: dict, spec: dict, where: str, errors: list[str]) -> None:
 # First page must open with strengths, not a wall of self-introduction (writing.md "첫 페이지").
 # Limits are characters, sized to the template: ~1 rendered line of headline, ~3 lines of motivation.
 HEADLINE_MAX, MOTIVATION_MAX, EVIDENCE_TEXT_MAX = 50, 230, 120
-BULLET_MAX = 100  # about two rendered lines; longer bullets read as a wall of text
+BULLET_MAX = 80  # one rendered line; longer bullets wrap and read as a wall of text
 
 
 def _first_page(data: dict, errors: list[str]) -> None:
@@ -141,8 +141,10 @@ def _noun_endings(data: dict, errors: list[str]) -> None:
     for i, p in enumerate(data.get("projects") or []):
         items += [(f"projects[{i}].bullets[{k}]", b) for k, b in enumerate(p.get("bullets") or [])]
     for path, text in items:
+        if isinstance(text, str) and path.count("bullets") and not text.startswith("*"):
+            errors.append(f"{path}: start the bullet with a short *bold result title*, then the explanation")
         if isinstance(text, str) and path.count("bullets") and len(text.replace("*", "")) > BULLET_MAX:
-            errors.append(f"{path}: {len(text.replace('*', ''))} chars; keep a bullet to {BULLET_MAX} (about two lines): cut context and tool names, keep action and result")
+            errors.append(f"{path}: {len(text.replace('*', ''))} chars; keep a bullet to {BULLET_MAX} (one line): bold result title first, then one short clause")
         if isinstance(text, str) and re.search(r"다[.)\]]*\s*$", text.strip()):
             errors.append(f"{path}: end with a result noun (개조식: ~개선/~단축/~확보), not a sentence ending in '다.'")
 
