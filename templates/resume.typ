@@ -18,7 +18,19 @@
   }
 }
 
-#let bullets(items) = block(above: 8pt, list(..items.map(rich)))
+// "*제목*  설명": bold title on its own line, the technique on the line below
+#let item(s) = {
+  let parts = s.split("*")
+  if s.starts-with("*") and parts.len() >= 3 {
+    let rest = parts.slice(2).join("*").trim()
+    // title and its technique never split across pages
+    block(breakable: false, below: 0pt, {
+      block(below: 0pt, strong(parts.at(1)))
+      if rest != "" { block(above: 4pt, below: 0pt, text(fill: ink.lighten(15%), rich(rest))) }
+    })
+  } else { rich(s) }
+}
+#let bullets(items) = block(above: 8pt, list(..items.map(item)))
 
 #let section(title) = block(sticky: true, above: 22pt, below: 11pt, stack(
   dir: ttb,
@@ -40,7 +52,7 @@
   if items.len() > 0 { block(above: 5pt, below: 0pt, text(size: 8.5pt, fill: subtle, items.join("  |  "))) }
 }
 
-#let note(value) = if value != none { block(above: 5pt, below: 0pt, text(size: 9.3pt, fill: ink, value)) }
+#let note(value) = if value != none { block(above: 5pt, below: 0pt, text(fill: ink, value)) }
 
 #let entry(e) = block(breakable: true, above: 16pt, below: 0pt, {
   // header lines stay with the first bullet: no orphaned project title at a page end
@@ -53,12 +65,12 @@
   columns: (1fr, auto),
   column-gutter: 10pt,
   align: (left + top, right + top),
-  [#text(weight: "bold", e.title)#if opt(e, "summary") != none [ #h(6pt) #text(size: 9pt, fill: subtle, e.summary)]],
+  [#text(weight: "bold", e.title)#if opt(e, "summary") != none [ #h(6pt) #text(size: 8.5pt, fill: subtle, e.summary)]],
   text(size: 8.5pt, fill: subtle, e.period),
 ))
 
 #let group(g) = block(breakable: true, above: 15pt, below: 0pt, {
-  block(sticky: true, below: 0pt, { head(g.name, if opt(g, "period") != none { g.period } else { "" }, size: 10pt, fill: accent); note(opt(g, "summary")); meta(opt(g, "stack")) })
+  block(sticky: true, below: 0pt, { head(g.name, if opt(g, "period") != none { g.period } else { "" }, size: 10.5pt, fill: accent); note(opt(g, "summary")); meta(opt(g, "stack")) })
   bullets(g.bullets)
 })
 
@@ -69,7 +81,7 @@
     columns: (1fr, auto),
     column-gutter: 10pt,
     align: (left + top, right + top),
-    [#text(weight: "bold", name.first())#if name.len() > 1 [ #h(6pt) #text(size: 9pt, fill: subtle, name.slice(1).join(" · "))]],
+    [#text(weight: "bold", name.first())#if name.len() > 1 [ #h(6pt) #text(size: 8.5pt, fill: subtle, name.slice(1).join(" · "))]],
     text(size: 8.5pt, fill: subtle, date),
   )
 }
@@ -77,9 +89,9 @@
 #let resume(d) = {
   set document(title: "박건우 이력서", author: "박건우")
   set page(paper: "a4", margin: (x: 17mm, top: 15mm, bottom: 12mm))
-  set text(lang: "ko", size: 9.8pt, fill: ink, font: "Noto Sans KR")
+  set text(lang: "ko", size: 9.5pt, fill: ink, font: "Noto Sans KR")
   set par(justify: false, leading: 0.9em)
-  set list(marker: text(fill: subtle)[•], indent: 2pt, body-indent: 6pt, spacing: 9pt)
+  set list(marker: text(fill: subtle)[•], indent: 2pt, body-indent: 6pt, spacing: 10pt)
   show link: set text(fill: accent)
   // keep Korean words whole at line breaks (like CSS word-break: keep-all)
   show regex("[가-힣][가-힣·]*[가-힣]|[가-힣]"): it => box(it)
@@ -90,14 +102,14 @@
     column-gutter: 5mm,
     align: if photo != none { (left, bottom, bottom) } else { (left, bottom) },
     ..if photo != none { (box(clip: true, radius: 2pt, image(photo, width: 20mm, height: 26mm, fit: "cover")),) },
-    stack(dir: ttb, spacing: 6pt, text(size: 24pt, weight: "bold")[박건우], text(size: 10.5pt, fill: subtle, d.role)),
+    stack(dir: ttb, spacing: 6pt, text(size: 22pt, weight: "bold")[박건우], text(size: 10.5pt, fill: subtle, d.role)),
     align(right, text(size: 8.8pt)[
       #link("mailto:ceh20002@naver.com")[ceh20002\@naver.com] · 010-9473-7427
       #linebreak()
       #link("https://github.com/pigpgw")[github.com/pigpgw] · #link("https://www.pigpgw.cloud/")[기술 블로그]
     ]),
   )
-  block(above: 12pt, below: 0pt, text(size: 11pt, weight: "bold", rich(d.headline)))
+  block(above: 12pt, below: 0pt, text(size: 10.5pt, weight: "bold", rich(d.headline)))
 
   if opt(d, "motivation") != none {
     section("지원동기")
@@ -107,14 +119,16 @@
     }
   }
 
+  if opt(d, "evidence") != none {
   section("핵심 역량")
   list(spacing: 9pt, ..d.evidence.map(e => [#text(weight: "bold", fill: accent, e.label) #h(6pt) #rich(e.text)#if opt(e, "link") != none [ #link(e.link)[(관련 글)]]]))
+  }
 
   if opt(d, "career") != none {
     section("경력")
     for (n, e) in d.career.enumerate() {
       block(breakable: true, above: if n == 0 { 0pt } else { 14pt }, below: 0pt, {
-        head(e.title, e.period, size: 11pt)
+        head(e.title, e.period)
         meta(opt(e, "kind"), opt(e, "stack"))
         note(opt(e, "summary"))
         for g in e.at("groups", default: ()) { group(g) }

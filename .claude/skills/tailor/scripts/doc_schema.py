@@ -20,7 +20,7 @@ GROUP = {"name": STR, "period": OPT_STR, "stack": OPT_STR, "summary": OPT_STR, "
 EVIDENCE = {"label": STR, "text": STR, "card": CARD, "link": "url?"}
 RESUME = {
     "role": STR, "headline": STR, "motivation": OPT_STR_LIST, "photo": "image?",
-    "evidence": ("table[]", EVIDENCE, True),
+    "evidence": ("table[]", EVIDENCE, False),
     "career": ("table[]", {**ENTRY, "groups": ("table[]", GROUP, False)}, False),
     "projects": ("table[]", {**ENTRY, "bullets": STR_LIST, "card": CARD}, False),
     "activities": ("table[]", ENTRY, False),
@@ -115,7 +115,7 @@ def _check(data: dict, spec: dict, where: str, errors: list[str]) -> None:
 # First page must open with strengths, not a wall of self-introduction (writing.md "첫 페이지").
 # Limits are characters, sized to the template: ~1 rendered line of headline, ~3 lines of motivation.
 HEADLINE_MAX, MOTIVATION_MAX, EVIDENCE_TEXT_MAX = 50, 230, 120
-BULLET_MAX = 80  # one rendered line; longer bullets wrap and read as a wall of text
+BULLET_MAX = 130  # bold title line + at most two lines of how-it-was-done
 
 
 def _first_page(data: dict, errors: list[str]) -> None:
@@ -144,7 +144,7 @@ def _noun_endings(data: dict, errors: list[str]) -> None:
         if isinstance(text, str) and path.count("bullets") and not text.startswith("*"):
             errors.append(f"{path}: start the bullet with a short *bold result title*, then the explanation")
         if isinstance(text, str) and path.count("bullets") and len(text.replace("*", "")) > BULLET_MAX:
-            errors.append(f"{path}: {len(text.replace('*', ''))} chars; keep a bullet to {BULLET_MAX} (one line): bold result title first, then one short clause")
+            errors.append(f"{path}: {len(text.replace('*', ''))} chars; keep a bullet to {BULLET_MAX}: a bold title, then at most two lines of technique")
         if isinstance(text, str) and re.search(r"다[.)\]]*\s*$", text.strip()):
             errors.append(f"{path}: end with a result noun (개조식: ~개선/~단축/~확보), not a sentence ending in '다.'")
 
