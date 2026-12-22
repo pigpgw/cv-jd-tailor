@@ -42,7 +42,7 @@ argument-hint: <공고 URL | 공고 텍스트 | 공고 파일 경로>
 4. `python3 .claude/skills/tailor/scripts/build.py <폴더>`로 빌드한다. 스키마 오류가 나면 TOML만 고친다. 이력서가 2쪽, 포트폴리오가 3쪽을 넘으면 약한 bullet이나 사례를 뺀다. 양식·글자 크기·여백을 바꿔서 맞추지 않는다.
 5. `.작업자료/render/*.png`를 열어 줄바꿈·잘림·빈 페이지를 눈으로 확인한다.
 
-[writing.md](references/writing.md)의 기준으로 쓴다. 문장은 고른 카드의 `써도 되는 표현`에서 출발하고, 공고 언어에 맞춰 다듬되 의미를 넓히지 않는다.
+[writing.md](references/writing.md)의 기준으로 쓴다. 이력서 bullet은 카드 `## 속성`의 직무별 칸(`이력서 · FE/BE/AI/Infra`) 중 공고 직무와 맞는 것에서 출발하고, 칸이 비어 있으면 `써도 되는 표현`에서 출발한다. 끝의 `[기술블로그](URL)` 링크는 남기고, 공고 언어에 맞춰 다듬되 의미를 넓히지 않는다.
 
 ## 4. 검증
 

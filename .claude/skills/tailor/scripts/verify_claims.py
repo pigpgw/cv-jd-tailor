@@ -21,7 +21,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[4]
-UNITS = r"(?:%|ms|초|분|시간|KB|MB|GB|회|건|배|개|명|줄|행|학점|원|x|X)"
+UNITS = r"(?:%|ms|초|분|시간|KB|MB|GB|회|건|배|개|명|줄|행|학점|원|x(?!x)|X)"
 NUMBER = r"\d[\d,]*(?:\.\d+)?"
 METRIC = re.compile(rf"(?<![\d.,]){NUMBER}\s*{UNITS}|(?<![\d.]){NUMBER}\s*/\s*{NUMBER}")
 DATE = re.compile(r"^(?:19|20)\d{2}(?:[./-]\d{1,2}){0,2}$")
@@ -47,12 +47,20 @@ def normalize(text: str) -> str:
 def tokens(text: str) -> list[str]:
     found = []
     for match in METRIC.finditer(text):
-        token = normalize(match.group(0))
+        token = normalize(match.group(0)).rstrip(",")
         if "/" in token and DATE.match(token.split("/")[0]):
             continue
         if token not in found:
             found.append(token)
     return found
+
+
+def evidence(card_text: str) -> str:
+    """The card without text written for documents (resume columns, portfolio case) or link addresses:
+    a number there must be backed by the card's own body, not by itself."""
+    text = re.sub(r"^## 포트폴리오 사례.*?(?=^## |\Z)", "", card_text, flags=re.M | re.S)
+    text = re.sub(r"^- 이력서 · .*$", "", text, flags=re.M)
+    return re.sub(r"\]\([^)\s]*\)", "]", text)
 
 
 def contains(haystack: str, token: str) -> bool:
@@ -73,7 +81,7 @@ def main() -> int:
     cards = json.loads(index.read_text(encoding="utf-8"))["cards"]
     verified, unverified = [], {}
     for card in cards:
-        body = normalize((args.snapshot / "cards" / f"{card['id']}.md").read_text(encoding="utf-8"))
+        body = normalize(evidence((args.snapshot / "cards" / f"{card['id']}.md").read_text(encoding="utf-8")))
         if card.get("검증 상태") == "확인됨":
             verified.append(body)
         else:

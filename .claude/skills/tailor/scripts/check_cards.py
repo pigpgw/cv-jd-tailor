@@ -73,6 +73,9 @@ def card_refs(node, found: list[str]) -> list[str]:
 
 def forbidden_patterns(card_text: str) -> list[tuple[str, re.Pattern]]:
     patterns = []
+    # Phrases may follow on the same line or as an indented list under it; join both into one line.
+    card_text = re.sub(r"(쓰면 안 되는 표현[^\n]*)((?:\n[ \t]+[^\n]*)+)",
+                       lambda m: m[1] + re.sub(r"\s*\n[ \t]+(?:- )?", ", ", m[2]), card_text)
     for line in card_text.splitlines():
         if "쓰면 안 되는 표현" not in line:
             continue

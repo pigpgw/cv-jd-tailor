@@ -7,6 +7,7 @@ import subprocess
 import sys
 import tempfile
 import os
+import re
 from tempfile import TemporaryDirectory
 import unittest
 
@@ -188,24 +189,32 @@ class BuildTest(unittest.TestCase):
         self.assertIn("bold result title", result.stdout)
 
 class PickCasesTest(unittest.TestCase):
-    """Portfolio cases are copied verbatim from the library, the AI case is forced in, and at most 3 fit."""
+    """Portfolio cases are copied verbatim from Notion cards, the AI case is forced in, and at most 3 fit."""
 
     def setUp(self):
         import tomllib
         self.tomllib = tomllib
         self.dir = Path(self.enterContext(TemporaryDirectory()))
-        example = tomllib.loads((ROOT / "templates/portfolio.example.toml").read_text(encoding="utf-8"))["cases"][0]
         text = (ROOT / "templates/portfolio.example.toml").read_text(encoding="utf-8")
-        body = text[text.index("\n[[cases]]") + 1:]
-        ai = body.replace(f'title = "{example["title"]}"', 'title = "명세 기반 AI 개발 예시"', 1)
-        others = [body.replace(f'title = "{example["title"]}"', f'title = "사례 {i}"', 1) for i in range(1, 4)]
-        self.library = self.dir / "library.toml"
-        self.library.write_text("\n".join([ai, *others]), encoding="utf-8")
-        self.cases = tomllib.loads(self.library.read_text(encoding="utf-8"))["cases"]
+        example = tomllib.loads(text)["cases"][0]
+        # A card holds one case without the [[cases]] wrapper; the card itself is the citation.
+        block = text[text.index("\n[[cases]]") + len("\n[[cases]]"):].split("\n[[cases]]")[0]
+        block = re.sub(r"^card = .*\n", "", block, flags=re.M).replace("[cases.", "[")
+        self.cards = self.dir / "cards"
+        self.cards.mkdir()
+        self.cases = []
+        for i, title in enumerate(["명세 기반 AI 개발 예시", "사례 1", "사례 2", "사례 3"]):
+            toml = block.replace(f'title = "{example["title"]}"', f'title = "{title}"', 1)
+            self.write_card(i, toml)
+            self.cases.append({**tomllib.loads(toml), "card": f"카드 {i}"})
+
+    def write_card(self, i, toml):
+        (self.cards / f"{i}.md").write_text(
+            f"---\ntitle: 카드 {i}\n---\n## 상황\n본문\n## 포트폴리오 사례\n```toml\n{toml.strip()}\n```\n", encoding="utf-8")
 
     def pick(self, *cases):
-        args = [sys.executable, str(PICKER), str(self.dir / "out"), "--library", str(self.library),
-                "--role", "역할", "--headline", "제목"]
+        args = [sys.executable, str(PICKER), str(self.dir / "out"), "--cards", str(self.cards),
+                "--role", "역할", "--headline", "제목", *getattr(self, "extra", [])]
         for case in cases:
             args += ["--case", case]
         return subprocess.run(args, capture_output=True, text=True, check=False)
@@ -221,6 +230,66 @@ class PickCasesTest(unittest.TestCase):
         result = self.pick("사례 1", "사례 2", "사례 3")
         self.assertEqual(result.returncode, 2)
         self.assertIn("at most 3", result.stdout)
+
+    def test_extra_card_is_cited_after_its_own(self):
+        self.write_card(1, 'card = ["카드 3"]\n' + 'title = "사례 1"')
+        self.pick("사례 1")
+        out = self.tomllib.loads((self.dir / "out/박건우_포트폴리오.toml").read_text(encoding="utf-8"))
+        self.assertEqual(out["cases"][1]["card"], ["카드 1", "카드 3"])
+
+    def add_under_block(self, i, line):
+        path = self.cards / f"{i}.md"
+        path.write_text(path.read_text(encoding="utf-8") + line + "\n", encoding="utf-8")
+
+    def test_picture_in_notion_section_is_used(self):
+        self.add_under_block(1, r"![전 \~ 후](/.cache/notion-images/a.png)")
+        self.pick("사례 1")
+        out = self.tomllib.loads((self.dir / "out/박건우_포트폴리오.toml").read_text(encoding="utf-8"))
+        self.assertEqual(out["cases"][1]["images"], [{"path": "/.cache/notion-images/a.png", "caption": "전 ~ 후"}])
+
+    def test_picture_can_be_chosen_and_gif_is_skipped(self):
+        path = self.cards / "1.md"
+        path.write_text(path.read_text(encoding="utf-8").replace(
+            "본문\n", "본문\n![막대 비교](/x/bar.png)\n![움직임](/x/move.gif)\n"), encoding="utf-8")
+        self.add_under_block(1, "![화면](/x/screen.png)")
+        result = self.pick("사례 1")
+        self.assertIn("* [사례 1] 화면", result.stdout)
+        self.assertIn("  [사례 1] 막대 비교", result.stdout)
+        self.assertNotIn("움직임", result.stdout)
+        self.extra = ["--image", "사례 1", "막대"]
+        self.pick("사례 1")
+        out = self.tomllib.loads((self.dir / "out/박건우_포트폴리오.toml").read_text(encoding="utf-8"))
+        self.assertEqual(out["cases"][1]["images"], [{"path": "/x/bar.png", "caption": "막대 비교"}])
+        self.extra = ["--image", "사례 1", "움직임"]
+        self.assertEqual(self.pick("사례 1").returncode, 2)
+
+    def test_broken_block_names_the_card(self):
+        self.write_card(2, 'title = "사례 2')
+        result = self.pick("사례 1")
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("카드 2", result.stdout)
+
+
+class CardTextTest(unittest.TestCase):
+    def test_forbidden_phrases_in_a_nested_list(self):
+        sys.path.insert(0, str(SCRIPTS))
+        from check_cards import forbidden_patterns
+        text = '- 써도 되는 표현:\n\t- "좋음"\n- 쓰면 안 되는 표현:\n\t- "정확도 유지" (차이가 있음)\n\t- "메모리 N% 절감"\n## 다음\n\t- "무관"\n'
+        self.assertEqual([p for p, _ in forbidden_patterns(text)], ["정확도 유지", "메모리 N% 절감"])
+
+    def test_status_code_and_trailing_comma_are_not_values(self):
+        sys.path.insert(0, str(SCRIPTS))
+        from verify_claims import tokens
+        self.assertEqual(tokens("5xx 오류, 정확도 12/24, 속도 3x"), ["12/24", "3x"])
+
+    def test_document_text_is_not_its_own_evidence(self):
+        sys.path.insert(0, str(SCRIPTS))
+        from verify_claims import evidence
+        text = "- 이력서 · AI: 11초\n## 결과\n22초 [글](https://x/33초)\n## 포트폴리오 사례\n```toml\n44초\n```\n"
+        kept = evidence(text)
+        self.assertIn("22초", kept)
+        for number in ("11초", "33초", "44초"):
+            self.assertNotIn(number, kept)
 
 
 class DuplicateIdTest(unittest.TestCase):

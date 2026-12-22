@@ -5,6 +5,7 @@ Output:
   .cache/notion/main.md        main page (basic info, timeline, certificates)
   .cache/notion/cards/<id>.md  one file per 성과 DB card, properties as front matter
   .cache/notion/index.json     card list with properties and last_edited_time
+  .cache/notion-images/        pictures uploaded to cards; card links point here (Notion's own links expire)
 
 Never edit these files by hand: fix facts in Notion and run this again.
 """
@@ -18,6 +19,7 @@ import shutil
 import subprocess
 import sys
 import time
+import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from pathlib import Path
@@ -77,6 +79,27 @@ def plain(prop: dict) -> str:
 
 def page_markdown(page_id: str) -> str:
     return composio("NOTION_GET_PAGE_MARKDOWN", {"page_id": page_id}).get("markdown", "")
+
+
+# Uploaded files: .../<workspace id>/<file id>/<name>?<signature valid for an hour>
+UPLOADED_IMAGE = re.compile(r"(!\[[^\n]*?\]\()(https://prod-files-secure[^)\s]*/([0-9a-f-]{36})/[^)\s?]*?(\.\w+)\?[^)\s]*)\)")
+
+
+def save_images(body: str, folder: Path) -> str:
+    """Download a card's uploaded pictures once and point the markdown at the local files."""
+    def local(match: re.Match) -> str:
+        path = folder / f"{match[3]}{match[4].lower()}"
+        if not path.is_file():
+            folder.mkdir(parents=True, exist_ok=True)
+            part = path.with_name(path.name + ".part")
+            try:
+                with urllib.request.urlopen(match[2], timeout=60) as response:
+                    part.write_bytes(response.read())
+            except OSError as exc:
+                raise RuntimeError(f"image download failed ({path.name}): {exc}") from exc
+            part.rename(path)
+        return f"{match[1]}/{path.relative_to(ROOT)})" if path.is_relative_to(ROOT) else f"{match[1]}{path})"
+    return UPLOADED_IMAGE.sub(local, body)
 
 
 def unknown_values(cards: list[dict]) -> list[str]:
@@ -154,7 +177,8 @@ def main() -> int:
                 extras[card["id"]] = extra_props(props, PROJECT_MAP)
                 cards.append(card)
         with ThreadPoolExecutor(max_workers=args.workers) as pool:
-            bodies = list(pool.map(page_markdown, [card["id"] for card in cards]))
+            images = args.out.with_name(args.out.name + "-images")
+            bodies = list(pool.map(lambda card: save_images(page_markdown(card["id"]), images), cards))
         bodies = [extras.get(card["id"], "") + body for card, body in zip(cards, bodies)]
         main_md = page_markdown(MAIN_PAGE)
     except RuntimeError as exc:
