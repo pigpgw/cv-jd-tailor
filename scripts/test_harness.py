@@ -157,12 +157,12 @@ class BuildTest(unittest.TestCase):
     def test_long_first_page_fails(self):
         data = self.folder / "박건우_이력서.toml"
         text = data.read_text(encoding="utf-8")
-        long = "가" * 240
+        long = "가" * 410
         text = text.replace(text[text.index("motivation = ["):text.index("]", text.index("motivation = [")) + 1], f'motivation = ["{long}"]')
         data.write_text(text, encoding="utf-8")
         result = self.build()
         self.assertEqual(result.returncode, 1)
-        self.assertIn("motivation: 240 chars", result.stdout)
+        self.assertIn("motivation: 410 chars", result.stdout)
 
     def test_sentence_ending_bullet_fails(self):
         data = self.folder / "박건우_이력서.toml"
@@ -370,6 +370,21 @@ class SnapshotSplitTest(unittest.TestCase):
         text = summary({"title": "제목", "id": "a", "경험": "회사"}, card)
         for part in ("상황: 느렸다.", "이력서 · FE: 문장", "사례 있음"):
             self.assertIn(part, text)
+
+
+class AppReviewsTest(unittest.TestCase):
+    def test_reviews_and_replies_come_from_the_store_page(self):
+        sys.path.insert(0, str(SCRIPTS))
+        try:
+            from app_reviews import parse
+        finally:
+            sys.path.remove(str(SCRIPTS))
+        old = {"date": "2024-01-20T00:00:00Z", "rating": 5, "title": "느려요", "contents": "처음 열 때 느려요", "response": {"contents": "고치는 중"}}
+        new = {"date": "2026-01-01T00:00:00Z", "rating": 3, "title": "광고", "contents": "광고가 길어요"}
+        page = '<script id="serialized-server-data">' + json.dumps([{"a": old}, {"b": [new, old]}]) + "</script>"
+        self.assertEqual([(r["date"], r["reply"]) for r in parse(page)], [("2026-01-01", ""), ("2024-01-20", "고치는 중")])
+        with self.assertRaises(ValueError):
+            parse("<html></html>")
 
 
 class SnapshotVocabularyTest(unittest.TestCase):

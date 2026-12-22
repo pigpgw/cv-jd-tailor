@@ -113,8 +113,8 @@ def _check(data: dict, spec: dict, where: str, errors: list[str]) -> None:
 
 
 # First page must open with strengths, not a wall of self-introduction (writing.md "첫 페이지").
-# Limits are characters, sized to the template: ~1 rendered line of headline, ~3 lines of motivation.
-HEADLINE_MAX, MOTIVATION_MAX, EVIDENCE_TEXT_MAX = 50, 230, 120
+# Limits are characters, sized to the template: ~1 rendered line of headline, ~6 lines of motivation in two paragraphs.
+HEADLINE_MAX, MOTIVATION_MAX, EVIDENCE_TEXT_MAX = 50, 400, 120
 BULLET_LINK = re.compile(r"\s*\[[^\]]+\]\(https?://\S+\)$")  # optional trailing link, drawn beside the title
 BULLET_MAX = 130  # one flowing sentence, at most two rendered lines
 
@@ -127,7 +127,7 @@ def _first_page(data: dict, errors: list[str]) -> None:
     if isinstance(motivation, list):
         total = sum(len(plain(m)) for m in motivation if isinstance(m, str))
         if total > MOTIVATION_MAX:
-            errors.append(f"motivation: {total} chars > {MOTIVATION_MAX} — 2~3 lines; the evidence below carries the proof")
+            errors.append(f"motivation: {total} chars > {MOTIVATION_MAX} — two short paragraphs; the evidence below carries the proof")
     for i, e in enumerate(data.get("evidence") or []):
         if isinstance(e, dict) and isinstance(e.get("text"), str) and len(plain(e["text"])) > EVIDENCE_TEXT_MAX:
             errors.append(f"evidence[{i}].text: {len(plain(e['text']))} chars > {EVIDENCE_TEXT_MAX} — one claim, details go in career bullets")

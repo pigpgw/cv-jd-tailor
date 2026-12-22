@@ -26,9 +26,9 @@
     [ #link(url.captures.at(1), text(size: 8.5pt, "[" + url.captures.at(0) + "]"))]
   }
 }
-#let bullets(items) = block(above: 8pt, list(..items.map(item)))
+#let bullets(items) = block(above: 11pt, list(..items.map(item)))
 
-#let section(title) = block(sticky: true, above: 22pt, below: 11pt, text(size: 12pt, weight: "bold", fill: accent, title))
+#let section(title) = block(sticky: true, above: 26pt, below: 13pt, text(size: 12pt, weight: "bold", fill: accent, title))
 
 // title (left) and period (right) on one line
 #let head(title, period, size: 10.5pt, fill: ink) = grid(
@@ -40,13 +40,12 @@
 
 #let meta(..parts) = {
   let items = parts.pos().filter(p => p != none)
-  if items.len() > 0 { block(above: 5pt, below: 0pt, text(size: 8.5pt, fill: subtle, items.join("  |  "))) }
+  if items.len() > 0 { block(above: 8pt, below: 0pt, text(size: 8.5pt, fill: subtle, items.join("  |  "))) }
 }
 
-#let note(value) = if value != none { block(above: 5pt, below: 0pt, text(fill: ink, value)) }
+#let note(value) = if value != none { block(above: 8pt, below: 0pt, text(fill: ink, value)) }
 
-#let entry(e) = block(breakable: true, above: 16pt, below: 0pt, {
-  // header lines stay with the first bullet: no orphaned project title at a page end
+#let entry(e) = block(breakable: false, above: 22pt, below: 0pt, {
   block(sticky: true, below: 0pt, { head(e.title, e.period); meta(opt(e, "kind")); note(opt(e, "summary")); meta(opt(e, "stack")) })
   if opt(e, "bullets") != none { bullets(e.bullets) }
 })
@@ -60,7 +59,8 @@
   text(size: 8.5pt, fill: subtle, e.period),
 ))
 
-#let group(g) = block(breakable: true, above: 15pt, below: 0pt, {
+// projects inside one company, set in from the company title
+#let group(g) = block(breakable: true, above: 18pt, below: 0pt, inset: (left: 12pt), {
   block(sticky: true, below: 0pt, { head(g.name, if opt(g, "period") != none { g.period } else { "" }, size: 10.5pt, fill: accent); note(opt(g, "summary")); meta(opt(g, "stack")) })
   bullets(g.bullets)
 })
@@ -79,7 +79,7 @@
 
 #let resume(d) = {
   set document(title: "박건우 이력서", author: "박건우")
-  set page(paper: "a4", margin: (x: 17mm, top: 15mm, bottom: 12mm))
+  set page(paper: "a4", margin: (x: 19mm, top: 16mm, bottom: 14mm))
   set text(lang: "ko", size: 9.5pt, fill: ink, font: "Noto Sans KR")
   set par(justify: false, leading: 0.9em)
   set list(marker: text(fill: subtle)[•], indent: 2pt, body-indent: 6pt, spacing: 10pt)
@@ -134,9 +134,9 @@
   }
 
   if opt(d, "activities") != none {
-    section("교육 · 활동")
+    section("경험 · 활동")
     for (n, e) in d.activities.enumerate() {
-      block(breakable: true, above: if n == 0 { 0pt } else { 14pt }, below: 0pt, {
+      block(breakable: true, above: if n == 0 { 0pt } else { 16pt }, below: 0pt, {
         block(sticky: true, below: 0pt, row(e))
         if opt(e, "bullets") != none { bullets(e.bullets) }
       })
