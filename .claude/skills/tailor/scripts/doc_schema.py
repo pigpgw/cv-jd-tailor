@@ -116,7 +116,7 @@ def _check(data: dict, spec: dict, where: str, errors: list[str]) -> None:
 # Limits are characters, sized to the template: ~1 rendered line of headline, ~3 lines of motivation.
 HEADLINE_MAX, MOTIVATION_MAX, EVIDENCE_TEXT_MAX = 50, 230, 120
 BULLET_LINK = re.compile(r"\s*\[[^\]]+\]\(https?://\S+\)$")  # optional trailing link, drawn beside the title
-BULLET_MAX = 130  # bold title line + at most two lines of how-it-was-done
+BULLET_MAX = 130  # one flowing sentence, at most two rendered lines
 
 
 def _first_page(data: dict, errors: list[str]) -> None:
@@ -144,10 +144,8 @@ def _noun_endings(data: dict, errors: list[str]) -> None:
     for path, text in items:
         if isinstance(text, str):
             text = BULLET_LINK.sub("", text)
-        if isinstance(text, str) and path.count("bullets") and not text.startswith("*"):
-            errors.append(f"{path}: start the bullet with a short *bold result title*, then the explanation")
         if isinstance(text, str) and path.count("bullets") and len(text.replace("*", "")) > BULLET_MAX:
-            errors.append(f"{path}: {len(text.replace('*', ''))} chars; keep a bullet to {BULLET_MAX}: a bold title, then at most two lines of technique")
+            errors.append(f"{path}: {len(text.replace('*', ''))} chars; keep a bullet to {BULLET_MAX}: one sentence, at most two lines")
         if isinstance(text, str) and re.search(r"다[.)\]]*\s*$", text.strip()):
             errors.append(f"{path}: end with a result noun (개조식: ~개선/~단축/~확보), not a sentence ending in '다.'")
 

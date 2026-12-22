@@ -81,7 +81,8 @@ def main() -> int:
     cards = json.loads(index.read_text(encoding="utf-8"))["cards"]
     verified, unverified = [], {}
     for card in cards:
-        body = normalize(evidence((args.snapshot / "cards" / f"{card['id']}.md").read_text(encoding="utf-8")))
+        paths = [args.snapshot / folder / f"{card['id']}.md" for folder in ("cards", "raw")]
+        body = normalize(evidence("\n".join(p.read_text(encoding="utf-8") for p in paths if p.is_file() or p == paths[0])))
         if card.get("검증 상태") == "확인됨":
             verified.append(body)
         else:

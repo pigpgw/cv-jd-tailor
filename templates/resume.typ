@@ -18,31 +18,17 @@
   }
 }
 
-// "*제목*  설명 [기술블로그](https://...)": bold title (link beside it), the technique on the line below
+// "~해 해결 [기술블로그](https://...)": one sentence per bullet, link at the end
 #let item(s) = {
   let url = s.match(regex("\\s*\\[([^\\]]+)\\]\\((https?://\\S+)\\)$"))
-  if url != none { s = s.slice(0, url.start) }
-  let parts = s.split("*")
-  if s.starts-with("*") and parts.len() >= 3 {
-    let rest = parts.slice(2).join("*").trim()
-    // title and its technique never split across pages
-    block(breakable: false, below: 0pt, {
-      block(below: 0pt, {
-        strong(parts.at(1))
-        if url != none [ #link(url.captures.at(1), text(size: 8.5pt, "[" + url.captures.at(0) + "]"))]
-      })
-      if rest != "" { block(above: 4pt, below: 0pt, text(fill: ink.lighten(15%), rich(rest))) }
-    })
-  } else { rich(s) }
+  if url == none { rich(s) } else {
+    rich(s.slice(0, url.start))
+    [ #link(url.captures.at(1), text(size: 8.5pt, "[" + url.captures.at(0) + "]"))]
+  }
 }
 #let bullets(items) = block(above: 8pt, list(..items.map(item)))
 
-#let section(title) = block(sticky: true, above: 22pt, below: 11pt, stack(
-  dir: ttb,
-  spacing: 4pt,
-  text(size: 12pt, weight: "bold", fill: accent, title),
-  line(length: 100%, stroke: 1pt + accent),
-))
+#let section(title) = block(sticky: true, above: 22pt, below: 11pt, text(size: 12pt, weight: "bold", fill: accent, title))
 
 // title (left) and period (right) on one line
 #let head(title, period, size: 10.5pt, fill: ink) = grid(

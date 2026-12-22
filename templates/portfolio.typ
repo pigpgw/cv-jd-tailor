@@ -1,6 +1,6 @@
 // Fixed portfolio layout: a compact header, then one page per case. At most 3 pages (build.py enforces).
 // Fixed portfolio layout. Do not edit per application: write 박건우_포트폴리오.toml instead.
-// Content strings are plain text; only *...* (bold) is interpreted. Image paths are repo-root paths ("/assets/...").
+// Content strings are plain text; only *...* (bold) is interpreted. Image paths are repo-root paths ("/.cache/notion-images/...").
 
 #let accent = rgb("176b68")
 #let primary = rgb("243b53")
@@ -20,11 +20,11 @@
 
 #let bullets(items) = list(..items.map(rich))
 
-#let heading-block(title, color: primary) = block(above: 11pt, below: 6pt, sticky: true, stack(dir: ltr, spacing: 5pt, box(width: 3pt, height: 10pt, fill: color, radius: 1pt), text(fill: color, weight: "bold", size: 10.5pt, title)))
+#let heading-block(title, color: primary) = block(above: 11pt, below: 6pt, sticky: true, text(fill: color, weight: "bold", size: 10.5pt, title))
 
 #let metrics(rows) = table(
   columns: (1.4fr, 1fr, 1fr, 2fr),
-  stroke: 0.5pt + border,
+  stroke: none,
   inset: 5pt,
   fill: (_, y) => if y == 0 { rgb("eef3f5") },
   table.header(..("지표", "전", "후", "측정 조건").map(h => text(size: 8.5pt, weight: "bold", fill: primary, h))),
@@ -36,7 +36,7 @@
   )).flatten(),
 )
 
-#let codeblock(c) = block(width: 100%, inset: 7pt, fill: rgb("f6f8fa"), stroke: 0.5pt + border, radius: 3pt, breakable: false)[
+#let codeblock(c) = block(width: 100%, inset: 7pt, fill: rgb("f6f8fa"), radius: 3pt, breakable: false)[
   #set text(font: "DejaVu Sans Mono", size: 8pt)
   #set par(leading: 0.4em)
   #if opt(c, "caption") != none { text(font: "Noto Sans KR", size: 8pt, fill: muted, c.caption + if opt(c, "reconstructed") == true { " · 재구성 코드" } else { "" }); v(2pt) }
@@ -49,18 +49,16 @@
 ]
 
 #let case(c, n, total) = {
-  if n > 1 { pagebreak() } else { line(length: 100%, stroke: 1pt + primary); v(6pt) }
+  if n > 1 { pagebreak() }
   text(size: 8.5pt, fill: primary, weight: "bold")[CASE #if n < 10 [0]#str(n) #h(8pt) #c.label]
   v(4pt)
   text(size: 15pt, weight: "bold", fill: primary, c.title)
   v(3pt)
   text(size: 8.5pt, fill: muted)[#c.period · 본인 담당: #c.role]
   if opt(c, "stack") != none { linebreak(); text(size: 8.5pt, fill: muted, c.stack) }
-  v(4pt)
-  line(length: 100%, stroke: 0.7pt + border)
   if opt(c, "context") != none { block(above: 7pt, text(size: 9.5pt, fill: muted, rich(c.context))) }
   // result first: the reader sees the outcome before the detail
-  block(above: 9pt, width: 100%, inset: (x: 10pt, y: 8pt), fill: accent.lighten(92%), stroke: (left: 3pt + accent), radius: (right: 3pt))[
+  block(above: 9pt, width: 100%, inset: (x: 10pt, y: 8pt), fill: accent.lighten(92%), radius: 3pt)[
     #text(weight: "bold", fill: accent, size: 10.5pt)[결과]
     #v(2pt)
     #if opt(c, "metrics") != none { metrics(c.metrics); v(4pt) }
@@ -74,7 +72,7 @@
   heading-block("구현")
   bullets(c.implementation)
   if opt(c, "code") != none { v(6pt); codeblock(c.code) }
-  if opt(c, "limits") != none { heading-block("한계와 다음 단계", color: muted); bullets(c.limits) }
+  // limits stay in the Notion card for interview prep; they are not printed
   for img in c.at("images", default: ()) { figure-block(img) }
   if opt(c, "links") != none {
     v(6pt)

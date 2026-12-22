@@ -3,7 +3,9 @@
 
 Output:
   .cache/notion/main.md        main page (basic info, timeline, certificates)
-  .cache/notion/cards/<id>.md  one file per 성과 DB card, properties as front matter
+  .cache/notion/summary.md     a few lines per card, to pick cards without opening them all
+  .cache/notion/cards/<id>.md  one file per 성과 DB card, properties as front matter, toggles left out
+  .cache/notion/raw/<id>.md    the card's toggles (원문·원본 자료), read only when the card itself is not enough
   .cache/notion/index.json     card list with properties and last_edited_time
   .cache/notion-images/        pictures uploaded to cards; card links point here (Notion's own links expire)
 
@@ -102,6 +104,26 @@ def save_images(body: str, folder: Path) -> str:
     return UPLOADED_IMAGE.sub(local, body)
 
 
+# From the first toggle to the last closing tag before the sections that may follow toggles (card/SKILL.md order).
+# Pasted originals hold headings and stray closing tags of their own, so those cannot end the match.
+TOGGLES = re.compile(r"^<details>(?:(?!^## (?:포트폴리오 사례|원문 이미지)).)*^</details>[ \t]*\n?", re.S | re.M)
+
+
+def split_raw(body: str) -> tuple[str, str]:
+    """(card without its toggles, the toggles). Originals are 60% of all text and rarely needed."""
+    return TOGGLES.sub("", body), "\n".join(TOGGLES.findall(body))
+
+
+def summary(card: dict, body: str) -> str:
+    """What picking a card needs: tags, the first situation line, and the lines written for documents."""
+    situation = re.search(r"^## 상황\s*\n(?:- )?(.+)$", body, re.M)
+    lines = [f"## {card['title']}", f"id: {card['id']}" + (" · 포트폴리오 사례 있음" if "## 포트폴리오 사례" in body else ""),
+             " · ".join(card[name] for name in PROPERTIES if card.get(name) and name not in ("공개 범위", "근거 링크"))]
+    if situation:
+        lines.append(f"상황: {situation[1][:160]}")
+    return "\n".join(lines + re.findall(r"^- (?:이력서 · |핵심 수치).*$", body, re.M)) + "\n"
+
+
 def unknown_values(cards: list[dict]) -> list[str]:
     """Cards whose 유형 or 기여 is empty or not in ALLOWED, one line each."""
     return [
@@ -188,10 +210,18 @@ def main() -> int:
     tmp = args.out.with_name(args.out.name + ".tmp")
     shutil.rmtree(tmp, ignore_errors=True)
     (tmp / "cards").mkdir(parents=True)
+    (tmp / "raw").mkdir()
     (tmp / "main.md").write_text(main_md, encoding="utf-8")
-    for card, body in zip(cards, bodies):
+    summaries = []
+    for card, full in zip(cards, bodies):
+        body, raw = split_raw(full)
+        summaries.append(summary(card, body))
+        if raw:
+            (tmp / "raw" / f"{card['id']}.md").write_text(raw, encoding="utf-8")
+            body += f"\n원문: .cache/notion/raw/{card['id']}.md ({len(raw):,}자)"
         front = "\n".join(f"{key}: {card.get(key, '')}" for key in ("title", "id", "url", "last_edited", *PROPERTIES))
         (tmp / "cards" / f"{card['id']}.md").write_text(f"---\n{front}\n---\n{body}\n", encoding="utf-8")
+    (tmp / "summary.md").write_text("\n".join(summaries), encoding="utf-8")
     snapshot = {"generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "cards": cards}
     (tmp / "index.json").write_text(json.dumps(snapshot, ensure_ascii=False, indent=1), encoding="utf-8")
     shutil.rmtree(args.out, ignore_errors=True)

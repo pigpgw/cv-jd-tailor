@@ -12,7 +12,7 @@ apply spec:  {"id": "<page id>", "edits": [{"old": "<exact text>", "new": "<text
 create spec: {"props": {"제목": "...", "경험": "...", "유형": "...", "기여": "...", "검증 상태": "...",
               "공개 범위": "...", "기술": [...], "근거 링크": "..."}, "body": "## 상황\\n..."}
 An apply spec may also be a JSON list of such objects; all are applied, then one refresh.
-`old` must match the card's current Markdown exactly (read it from .cache/notion/cards/<id>.md).
+`old` must match the card's current Markdown exactly (read it from .cache/notion/cards/<id>.md; toggles are in raw/<id>.md).
 Refreshes the snapshot once afterwards so later checks see the change.
 """
 

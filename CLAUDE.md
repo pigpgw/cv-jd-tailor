@@ -48,7 +48,7 @@
 | `workflow/지원후/` | 제출 확인 후 보관본. **수정·재생성·삭제 금지**. 지원 이력은 `00_지원이력.md` | 제외 |
 | `workflow/00_제외공고_재지원금지.md` | 지원하지 않기로 한 공고와 재지원 금지 기록. 중복 확인 때 함께 본다 | 제외 |
 | `workflow/00_공고후보.md` | 모아 둔 지원 후보 공고(마감·직무·경력 조건). 지원을 시작하면 `/tailor <URL>` | 제외 |
-| `assets/` | 이력서 원본(`resume/`), 경험별 이미지(`code-sync/`, `dgm-unitone/`, `digital-audit/`) | 제외 |
+| `assets/` | 이력서 원본·증명사진(`resume/`), 식별자 차단 목록, Figma 원문 글, 그래프 만드는 코드(`digital-audit/src/`). 포트폴리오 그림은 두지 않고 Notion 카드에 올린다 | 제외 |
 | `templates/` | 고정 양식(`resume.typ`, `portfolio.typ`), 데이터 예시(`*.example.toml`), 번들 글꼴(`fonts/`). 지원마다 고치지 않는다 | 포함 |
 | `.claude/` | 스킬, 검토 에이전트, 검증 스크립트 | 포함 |
 | `.cache/` | Notion 사본과 카드 그림(`notion_snapshot.py`가 생성) | 제외 |

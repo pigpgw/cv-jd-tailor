@@ -111,6 +111,11 @@ class VerifyClaimsTest(unittest.TestCase):
         self.assertIn("UNVERIFIED 44회", result.stdout)
         self.assertIn("UNSUPPORTED 30%", result.stdout)
 
+    def test_number_only_in_the_original_text_counts(self):
+        (self.snapshot / "raw").mkdir()
+        (self.snapshot / "raw/a1.md").write_text("재시도 7회", encoding="utf-8")
+        self.assertEqual(self.verify("재시도 7회").returncode, 0)
+
     def test_partial_number_is_not_a_match(self):
         result = self.verify("20/120 성공")
         self.assertEqual(result.returncode, 1, result.stdout)
@@ -180,13 +185,6 @@ class BuildTest(unittest.TestCase):
         self.assertIn(url, links)
         self.assertNotIn("](", "".join(p.extract_text() for p in pages))
 
-    def test_bullet_without_bold_title_fails(self):
-        data = self.folder / "박건우_이력서.toml"
-        text = data.read_text(encoding="utf-8").replace('"*결과 제목*  예시 bullet"', '"제목 없이 시작하는 bullet"', 1)
-        data.write_text(text, encoding="utf-8")
-        result = self.build()
-        self.assertEqual(result.returncode, 1)
-        self.assertIn("bold result title", result.stdout)
 
 class PickCasesTest(unittest.TestCase):
     """Portfolio cases are copied verbatim from Notion cards, the AI case is forced in, and at most 3 fit."""
@@ -262,6 +260,12 @@ class PickCasesTest(unittest.TestCase):
         self.assertEqual(out["cases"][1]["images"], [{"path": "/x/bar.png", "caption": "막대 비교"}])
         self.extra = ["--image", "사례 1", "움직임"]
         self.assertEqual(self.pick("사례 1").returncode, 2)
+
+    def test_folder_picture_is_refused(self):
+        self.write_card(1, 'title = "사례 1"\n[[images]]\npath = "/assets/a.png"')
+        result = self.pick("사례 1")
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("카드 1", result.stdout)
 
     def test_broken_block_names_the_card(self):
         self.write_card(2, 'title = "사례 2')
@@ -348,6 +352,24 @@ class PublicTreeTest(unittest.TestCase):
         leaked = subprocess.run([sys.executable, str(script)], capture_output=True, text=True)
         self.assertEqual(leaked.returncode, 1, leaked.stdout + leaked.stderr)
         self.assertNotIn(private.name, leaked.stdout + leaked.stderr)
+
+
+class SnapshotSplitTest(unittest.TestCase):
+    def test_toggles_leave_the_card_and_nothing_is_lost(self):
+        sys.path.insert(0, str(SCRIPTS))
+        try:
+            from notion_snapshot import split_raw, summary
+        finally:
+            sys.path.remove(str(SCRIPTS))
+        body = ("## 상황\n- 느렸다.\n## 표현\n- 써도 되는 표현\n<details>\n<summary>원문</summary>\n## 원문 제목\n\t코드\n</details>\n남은 줄\n</details>\n"
+                "## 포트폴리오 사례\n끝\n")
+        card, raw = split_raw("## 속성\n- 이력서 · FE: 문장\n" + body)
+        self.assertNotIn("details", card)
+        self.assertIn("남은 줄", raw)
+        self.assertIn("## 포트폴리오 사례\n끝", card)
+        text = summary({"title": "제목", "id": "a", "경험": "회사"}, card)
+        for part in ("상황: 느렸다.", "이력서 · FE: 문장", "사례 있음"):
+            self.assertIn(part, text)
 
 
 class SnapshotVocabularyTest(unittest.TestCase):

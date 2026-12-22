@@ -6,8 +6,8 @@
 
 A case is the ```toml block under "## 포트폴리오 사례" in a 성과 card, read from the .cache/notion snapshot
 (run notion_snapshot.py first). Fix case text in Notion, then refresh the snapshot.
-Pictures: every PNG/JPG on the cited cards plus the block's [[images]] is a candidate, listed on output with
-* on the used ones. Without --image, the ones under the heading (else [[images]]) are used; --image CASE CAPTION
+Pictures come from the Notion cards only: every PNG/JPG on the cited cards is a candidate, listed on output with
+* on the used ones. Without --image, the ones under the heading are used; --image CASE CAPTION
 picks the one that fits the posting better. GIFs are never candidates: a PDF shows no motion.
 --case matches a substring of a case title or card title, in the order given.
 The 'AI 활용' case (명세 기반 AI 개발) is always included; it is added first if not picked.
@@ -69,6 +69,8 @@ def load_library(folder: Path) -> list[dict]:
             raise ValueError(f"{title}: 포트폴리오 사례 TOML error: {exc}") from exc
         if "title" not in case:
             raise ValueError(f"{title}: 포트폴리오 사례 has no title")
+        if "images" in case:
+            raise ValueError(f"{title}: 그림은 [[images]] 대신 Notion 카드의 「포트폴리오 사례」 제목 밑에 넣는다")
         images = pictures(block.group(1) + block.group(3))
         if images:
             case["images"] = images

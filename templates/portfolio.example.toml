@@ -24,7 +24,7 @@ problem = ["관찰된 증상을 카드 원문 그대로 씁니다."]
 decision = ["검토한 대안과 고른 이유를 씁니다. 카드에 없으면 이 항목을 빼세요."]
 implementation = ["본인이 만든 것을 씁니다.", "라이브러리·서비스 기능은 연동·구성으로 씁니다."]
 result = ["확인된 동작 변화나 산출물을 씁니다."]
-limits = ["남은 문제나 다음 단계가 카드에 있으면 씁니다."]
+limits = ["PDF에는 나오지 않습니다. 면접 준비용으로 남은 문제나 다음 단계를 적습니다."]
 
   [[cases.metrics]]
   name = "대표 요청 응답 시간"
@@ -42,9 +42,9 @@ def handler(event, context):
     return {"statusCode": 202}
 '''
 
-  # 이미지는 레포 루트 기준 경로로 쓴다. 높이는 템플릿이 고정한다.
+  # 이미지는 pick_cases.py가 Notion 카드에서 골라 넣는다. 높이는 템플릿이 고정한다.
   # [[cases.images]]
-  # path = "/assets/dgm-unitone/images/CPPM_SQS_비동기_구조.png"
+  # path = "/.cache/notion-images/<파일>.png"
   # caption = "SQS 비동기 처리 구조"
 
   [[cases.links]]

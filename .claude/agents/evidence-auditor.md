@@ -10,7 +10,7 @@ tools: Read, Grep, Glob, Bash
 - 최종 PDF(텍스트 추출: `python3 -c "from pypdf import PdfReader;import sys;print('\n'.join(p.extract_text() or '' for p in PdfReader(sys.argv[1]).pages))" <pdf>`)
 - 데이터 파일 `박건우_이력서.toml`(포트폴리오가 있으면 `박건우_포트폴리오.toml`): 문장마다 붙은 `card` 값은 작성자가 고른 근거 카드다. 단서일 뿐이니 카드 본문으로 직접 확인하고, `card`가 비었거나 카드와 내용이 다르면 지적한다
 - 지원전략 문서
-- `.cache/notion/main.md`(기본정보·타임라인·자격), `.cache/notion/cards/*.md`(성과 카드), `.cache/notion/index.json`
+- `.cache/notion/main.md`(기본정보·타임라인·자격), `.cache/notion/cards/*.md`(성과 카드), `.cache/notion/raw/*.md`(카드 원문, 카드에 근거가 없을 때만 검색), `.cache/notion/index.json`
 - `.claude/skills/tailor/references/candidate-rules.md`
 
 ## 절차
