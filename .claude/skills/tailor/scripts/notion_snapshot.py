@@ -102,6 +102,21 @@ def query_cards(database_id: str = CARD_DB) -> list[dict]:
             return rows
 
 
+def extra_props(props: dict, skip) -> str:
+    """Text and URL properties outside the index (이력서 · FE, 핵심 수치 ...) as a section above the body, links kept."""
+    texts = []
+    for name, prop in props.items():
+        if name in skip:
+            continue
+        if prop.get("type") == "rich_text":
+            value = "".join(f"[{t['plain_text']}]({t['href']})" if t.get("href") else t["plain_text"] for t in prop["rich_text"])
+        else:
+            value = prop.get("url") if prop.get("type") == "url" else ""
+        if value:
+            texts.append(f"- {name}: {value}")
+    return "## 속성\n" + "\n".join(texts) + "\n\n" if texts else ""
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--out", type=Path, default=ROOT / ".cache/notion")
@@ -114,7 +129,7 @@ def main() -> int:
 
     try:
         rows = query_cards()
-        cards = []
+        cards, extras = [], {}
         for row in rows:
             props = row["properties"]
             title = next(plain(p) for p in props.values() if p.get("type") == "title")
@@ -125,7 +140,7 @@ def main() -> int:
                 "url": row.get("url"),
                 **{name: plain(props[name]) for name in PROPERTIES if name in props},
             })
-        extras = {}
+            extras[cards[-1]["id"]] = extra_props(props, PROPERTIES)
         for db, experience in PROJECT_DBS.items():
             for row in query_cards(db):
                 props = row["properties"]
@@ -136,9 +151,7 @@ def main() -> int:
                 for src, dst in PROJECT_MAP.items():
                     if src in props:
                         card[dst] = plain(props[src]) or (props[src].get("url") or "")
-                texts = [f"- {name}: {plain(prop) or prop.get('url') or ''}" for name, prop in props.items()
-                         if prop.get("type") in ("rich_text", "url") and name not in PROJECT_MAP and (plain(prop) or prop.get("url"))]
-                extras[card["id"]] = "## 속성\n" + "\n".join(texts) + "\n\n" if texts else ""
+                extras[card["id"]] = extra_props(props, PROJECT_MAP)
                 cards.append(card)
         with ThreadPoolExecutor(max_workers=args.workers) as pool:
             bodies = list(pool.map(page_markdown, [card["id"] for card in cards]))
