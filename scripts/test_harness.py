@@ -166,6 +166,19 @@ class BuildTest(unittest.TestCase):
         self.assertEqual(result.returncode, 1)
         self.assertIn("개조식", result.stdout)
 
+    def test_bullet_link_is_clickable_and_not_counted(self):
+        from pypdf import PdfReader
+        url = "https://example.com/" + "a" * 130
+        data = self.folder / "박건우_이력서.toml"
+        text = data.read_text(encoding="utf-8").replace('"*결과 제목*  예시 bullet"', f'"*결과 제목*  예시 bullet [기술블로그]({url})"', 1)
+        data.write_text(text, encoding="utf-8")
+        result = self.build()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        pages = PdfReader(str(self.folder / "박건우_이력서.pdf")).pages
+        links = [a.get_object().get("/A", {}).get("/URI") for p in pages for a in p.get("/Annots", [])]
+        self.assertIn(url, links)
+        self.assertNotIn("](", "".join(p.extract_text() for p in pages))
+
     def test_bullet_without_bold_title_fails(self):
         data = self.folder / "박건우_이력서.toml"
         text = data.read_text(encoding="utf-8").replace('"*결과 제목*  예시 bullet"', '"제목 없이 시작하는 bullet"', 1)

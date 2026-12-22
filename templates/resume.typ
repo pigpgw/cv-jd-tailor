@@ -18,14 +18,19 @@
   }
 }
 
-// "*제목*  설명": bold title on its own line, the technique on the line below
+// "*제목*  설명 [기술블로그](https://...)": bold title (link beside it), the technique on the line below
 #let item(s) = {
+  let url = s.match(regex("\\s*\\[([^\\]]+)\\]\\((https?://\\S+)\\)$"))
+  if url != none { s = s.slice(0, url.start) }
   let parts = s.split("*")
   if s.starts-with("*") and parts.len() >= 3 {
     let rest = parts.slice(2).join("*").trim()
     // title and its technique never split across pages
     block(breakable: false, below: 0pt, {
-      block(below: 0pt, strong(parts.at(1)))
+      block(below: 0pt, {
+        strong(parts.at(1))
+        if url != none [ #link(url.captures.at(1), text(size: 8.5pt, "[" + url.captures.at(0) + "]"))]
+      })
       if rest != "" { block(above: 4pt, below: 0pt, text(fill: ink.lighten(15%), rich(rest))) }
     })
   } else { rich(s) }

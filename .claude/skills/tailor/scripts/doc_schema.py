@@ -115,6 +115,7 @@ def _check(data: dict, spec: dict, where: str, errors: list[str]) -> None:
 # First page must open with strengths, not a wall of self-introduction (writing.md "첫 페이지").
 # Limits are characters, sized to the template: ~1 rendered line of headline, ~3 lines of motivation.
 HEADLINE_MAX, MOTIVATION_MAX, EVIDENCE_TEXT_MAX = 50, 230, 120
+BULLET_LINK = re.compile(r"\s*\[[^\]]+\]\(https?://\S+\)$")  # optional trailing link, drawn beside the title
 BULLET_MAX = 130  # bold title line + at most two lines of how-it-was-done
 
 
@@ -141,6 +142,8 @@ def _noun_endings(data: dict, errors: list[str]) -> None:
     for i, p in enumerate(data.get("projects") or []):
         items += [(f"projects[{i}].bullets[{k}]", b) for k, b in enumerate(p.get("bullets") or [])]
     for path, text in items:
+        if isinstance(text, str):
+            text = BULLET_LINK.sub("", text)
         if isinstance(text, str) and path.count("bullets") and not text.startswith("*"):
             errors.append(f"{path}: start the bullet with a short *bold result title*, then the explanation")
         if isinstance(text, str) and path.count("bullets") and len(text.replace("*", "")) > BULLET_MAX:
