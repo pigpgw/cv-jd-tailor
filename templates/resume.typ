@@ -28,7 +28,11 @@
 }
 #let bullets(items) = block(above: 11pt, list(..items.map(item)))
 
-#let section(title) = block(sticky: true, above: 26pt, below: 13pt, text(size: 12pt, weight: "bold", fill: accent, title))
+#let section(title) = block(sticky: true, above: 24pt, below: 11pt, stack(
+  spacing: 5pt,
+  text(size: 12pt, weight: "bold", fill: accent, title),
+  line(length: 100%, stroke: 0.5pt + luma(205)),
+))
 
 // title (left) and period (right) on one line
 #let head(title, period, size: 10.5pt, fill: ink) = grid(
