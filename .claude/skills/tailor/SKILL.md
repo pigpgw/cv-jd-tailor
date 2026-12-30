@@ -36,7 +36,7 @@ argument-hint: <공고 URL | 공고 텍스트 | 공고 파일 경로>
 **Typst는 쓰지 않는다.** 레이아웃은 `templates/resume.typ`, `templates/portfolio.typ`에 고정돼 있고, 지원마다 바뀌는 것은 TOML 데이터뿐이다.
 
 1. 이력서는 `templates/resume.example.toml`의 형식을 그대로 따른다. 키를 새로 만들지 않는다.
-   포트폴리오는 [writing.md의 포트폴리오 기준](references/writing.md#포트폴리오)대로 사례를 고르고 `python3 .claude/skills/tailor/scripts/pick_cases.py <폴더> --role ... --headline ... --case <사례> ...`로 만들고, 프로젝트 소개·주요 기여(`[[projects]]`)를 채운다(최대 8쪽, AI 활용 사례 자동 포함, 다시 실행해도 `[[projects]]`는 유지).
+   포트폴리오는 기본본 `assets/portfolio/박건우_포트폴리오.toml`을 지원 폴더에 복사해서 시작하고, 공고에 맞지 않는 사례만 빼거나 바꾼다(기본본 문장이 Notion 카드보다 최신이다. 설명은 `assets/portfolio/README.md`). 기본본에 없는 사례가 필요할 때만 [writing.md의 포트폴리오 기준](references/writing.md#포트폴리오)대로 사례를 고르고 `python3 .claude/skills/tailor/scripts/pick_cases.py <폴더> --role ... --headline ... --case <사례> ...`로 만들고, 프로젝트 소개·주요 기여(`[[projects]]`)를 채운다(최대 8쪽, AI 활용 사례 자동 포함, 다시 실행해도 `[[projects]]`는 유지).
 2. 문자열은 일반 텍스트다. 굵게는 `*...*`만 쓰고, `#`, `\~` 같은 Typst 문법은 쓰지 않는다.
 3. `card`에 그 항목 문장들의 근거 카드 제목을 **모두** 적는다(하나면 문자열, 여럿이면 배열). 이력서 evidence·career.groups·projects와 포트폴리오 case에는 필수다. bullet 하나라도 다른 카드에서 왔으면 그 카드도 넣는다. 렌더되지 않고, `check_cards.py`가 제목 존재·쓰면 안 되는 표현·`확인 필요` 여부를 검사한다.
 4. `python3 .claude/skills/tailor/scripts/build.py <폴더>`로 빌드한다. 스키마 오류가 나면 TOML만 고친다. 이력서가 2쪽, 포트폴리오가 8쪽을 넘으면 약한 bullet이나 사례를 뺀다. 양식·글자 크기·여백을 바꿔서 맞추지 않는다.
