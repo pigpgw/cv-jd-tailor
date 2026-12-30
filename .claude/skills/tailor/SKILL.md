@@ -36,10 +36,10 @@ argument-hint: <공고 URL | 공고 텍스트 | 공고 파일 경로>
 **Typst는 쓰지 않는다.** 레이아웃은 `templates/resume.typ`, `templates/portfolio.typ`에 고정돼 있고, 지원마다 바뀌는 것은 TOML 데이터뿐이다.
 
 1. 이력서는 `templates/resume.example.toml`의 형식을 그대로 따른다. 키를 새로 만들지 않는다.
-   포트폴리오는 [writing.md의 포트폴리오 기준](references/writing.md#포트폴리오)대로 사례를 고르고 `python3 .claude/skills/tailor/scripts/pick_cases.py <폴더> --role ... --headline ... --case <사례> ...`로 만든다(최대 3쪽, AI 활용 사례 자동 포함).
+   포트폴리오는 [writing.md의 포트폴리오 기준](references/writing.md#포트폴리오)대로 사례를 고르고 `python3 .claude/skills/tailor/scripts/pick_cases.py <폴더> --role ... --headline ... --case <사례> ...`로 만들고, 프로젝트 소개·주요 기여(`[[projects]]`)를 채운다(최대 8쪽, AI 활용 사례 자동 포함, 다시 실행해도 `[[projects]]`는 유지).
 2. 문자열은 일반 텍스트다. 굵게는 `*...*`만 쓰고, `#`, `\~` 같은 Typst 문법은 쓰지 않는다.
 3. `card`에 그 항목 문장들의 근거 카드 제목을 **모두** 적는다(하나면 문자열, 여럿이면 배열). 이력서 evidence·career.groups·projects와 포트폴리오 case에는 필수다. bullet 하나라도 다른 카드에서 왔으면 그 카드도 넣는다. 렌더되지 않고, `check_cards.py`가 제목 존재·쓰면 안 되는 표현·`확인 필요` 여부를 검사한다.
-4. `python3 .claude/skills/tailor/scripts/build.py <폴더>`로 빌드한다. 스키마 오류가 나면 TOML만 고친다. 이력서가 2쪽, 포트폴리오가 3쪽을 넘으면 약한 bullet이나 사례를 뺀다. 양식·글자 크기·여백을 바꿔서 맞추지 않는다.
+4. `python3 .claude/skills/tailor/scripts/build.py <폴더>`로 빌드한다. 스키마 오류가 나면 TOML만 고친다. 이력서가 2쪽, 포트폴리오가 8쪽을 넘으면 약한 bullet이나 사례를 뺀다. 양식·글자 크기·여백을 바꿔서 맞추지 않는다.
 5. `.작업자료/render/*.png`를 열어 줄바꿈·잘림·빈 페이지를 눈으로 확인한다.
 
 [writing.md](references/writing.md)의 기준으로 쓴다. 이력서 bullet은 카드 `## 속성`의 직무별 칸(`이력서 · FE/BE/AI/Infra`) 중 공고 직무와 맞는 것에서 출발하고, 칸이 비어 있으면 `써도 되는 표현`에서 출발한다. 끝의 `[기술블로그](URL)` 링크는 남기고, 공고 언어에 맞춰 다듬되 의미를 넓히지 않는다.
@@ -61,4 +61,4 @@ argument-hint: <공고 URL | 공고 텍스트 | 공고 파일 경로>
 - 지원동기 전문과, 서비스를 이해하는 데 쓴 자료의 링크
 - 사용자가 확인해야 할 것(필수 자격 미충족, `확인 필요` 카드라 못 쓴 수치 등)
 
-제출, 업로드, `지원후` 보관은 사용자가 따로 요청할 때만 한다. 채용 사이트에 등록하는 이력서 제목은 `직무 박건우`로만 쓴다(예: `Product Engineer 박건우`). 기술 이름이나 소개 문장을 제목에 넣지 않는다. 사이트에 저장된 이력서도 함께 제출되면 이번 PDF와 내용이 같은지 먼저 확인한다. 사용자가 제출했다고 하면 `archive.py`로 보관한다([ledger.md](references/ledger.md#제출-후-기록)).
+제출, 업로드, `지원후` 보관은 사용자가 따로 요청할 때만 한다. 채용 사이트에 등록하는 이력서 제목은 `박건우_이력서`, 포트폴리오는 `박건우_포트폴리오`로만 쓰고, 올리는 파일 이름도 이 둘만 쓴다. 회사명·직무·기술 이름을 넣지 않는다. 공고가 따로 요구하는 글(예: 경험 기술)은 별도 첨부 파일로 만들지 말고 입력 칸이 있으면 거기에, 없으면 이력서에 넣는 방법을 사용자에게 묻는다. 사이트에 저장된 이력서도 함께 제출되면 이번 PDF와 내용이 같은지 먼저 확인한다. 사용자가 제출했다고 하면 `archive.py`로 보관한다([ledger.md](references/ledger.md#제출-후-기록)).

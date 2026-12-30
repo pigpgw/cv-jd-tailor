@@ -36,7 +36,12 @@ CASE = {
     "images": ("table[]", {"path": "image", "caption": OPT_STR}, False),
     "links": ("table[]", {"label": STR, "url": "url"}, False),
 }
-PORTFOLIO = {"role": STR, "headline": STR, "summary": OPT_STR_LIST, "cases": ("table[]", CASE, True)}
+# A project groups cases like the original portfolio: intro, 주요 기여 및 역할, then its cases.
+# `cases` lists substrings of the case titles shown under it.
+PROJECT = {"card": CARD, "name": STR, "label": STR, "period": STR, "stack": OPT_STR, "intro": STR_LIST,
+           "contributions": OPT_STR_LIST, "cases": OPT_STR_LIST, "links": ("table[]", {"label": STR, "url": "url"}, False)}
+PORTFOLIO = {"role": OPT_STR, "headline": OPT_STR, "summary": OPT_STR_LIST,
+             "projects": ("table[]", PROJECT, False), "cases": ("table[]", CASE, True)}
 
 
 def _text(value: str, where: str, errors: list[str]) -> None:
@@ -150,10 +155,31 @@ def _noun_endings(data: dict, errors: list[str]) -> None:
             errors.append(f"{path}: end with a result noun (개조식: ~개선/~단축/~확보), not a sentence ending in '다.'")
 
 
+def _project_cases(data: dict, errors: list[str]) -> None:
+    """With projects, every case sits under exactly one project; each `cases` key picks exactly one case."""
+    projects = data.get("projects") or []
+    if not projects:
+        return
+    titles = [c.get("title", "") for c in data.get("cases") or []]
+    owner: dict[str, list[str]] = {t: [] for t in titles}
+    for i, p in enumerate(projects):
+        for key in p.get("cases") or []:
+            hits = [t for t in titles if key in t]
+            if len(hits) != 1:
+                errors.append(f"projects[{i}].cases: {key!r} matches {len(hits)} case titles; it must match one")
+            for t in hits:
+                owner[t].append(p.get("name", str(i)))
+    for t, names in owner.items():
+        if len(names) != 1:
+            errors.append(f"case {t!r}: under {len(names)} projects; list it in exactly one projects[].cases")
+
+
 def check(kind: str, data: dict) -> list[str]:
     errors: list[str] = []
     _check(data, RESUME if kind == "resume" else PORTFOLIO, "", errors)
     if kind == "resume":
         _first_page(data, errors)
         _noun_endings(data, errors)
+    else:
+        _project_cases(data, errors)
     return errors

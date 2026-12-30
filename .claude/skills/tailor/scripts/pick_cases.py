@@ -10,9 +10,10 @@ Pictures come from the Notion cards only: every PNG/JPG on the cited cards is a 
 * on the used ones. Without --image, the ones under the heading are used; --image CASE CAPTION
 picks the one that fits the posting better. GIFs are never candidates: a PDF shows no motion.
 --case matches a substring of a case title or card title, in the order given.
-The 'AI 활용' case (명세 기반 AI 개발) is always included; it is added first if not picked.
+The 'AI 활용' case (명세 기반 AI 개발) is always included; it is added first if not picked
+(--no-required leaves it out, only when the user asks).
 Cases are copied unchanged so wording stays identical across applications; only role, headline and
-summary are per-application. Run build.py afterwards (portfolio limit: 3 pages).
+summary are per-application; [[projects]] blocks already in the file are kept. Run build.py afterwards.
 """
 
 from __future__ import annotations
@@ -32,7 +33,7 @@ CASE_BLOCK = re.compile(r"^## 포트폴리오 사례\s*\n(.*?)^```toml\n(.*?)^``
 IMAGE = re.compile(r"^!\[(.*)\]\((/\S+)\)\s*$", re.M)
 PDF_IMAGES = {".png", ".jpg", ".jpeg", ".svg", ".webp"}
 REQUIRED = "명세 기반 AI 개발"
-MAX_CASES = 3
+MAX_CASES = 8  # with [[projects]] cases flow under their project (build.py page limit)
 
 
 def pictures(text: str) -> list[dict]:
@@ -112,13 +113,15 @@ def emit_case(case: dict) -> str:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("folder", type=Path)
-    parser.add_argument("--role", required=True)
-    parser.add_argument("--headline", required=True)
+    parser.add_argument("--role", default="")
+    parser.add_argument("--headline", default="")
     parser.add_argument("--summary", action="append", default=[])
     parser.add_argument("--case", action="append", default=[], help="title/card substring, in order")
     parser.add_argument("--image", nargs=2, action="append", default=[], metavar=("CASE", "CAPTION"),
                         help="show this picture in the case (substrings); repeat for a second picture")
     parser.add_argument("--cards", type=Path, default=CARDS)
+    parser.add_argument("--no-required", action="store_true",
+                        help="leave out the AI 활용 case (only when the user asks)")
     args = parser.parse_args()
 
     try:
@@ -129,7 +132,7 @@ def main() -> int:
     if not library:
         print("ERROR no cases in the Notion snapshot — run notion_snapshot.py first")
         return 2
-    picks = args.case if any(REQUIRED in p for p in args.case) else [REQUIRED, *args.case]
+    picks = args.case if args.no_required or any(REQUIRED in p for p in args.case) else [REQUIRED, *args.case]
     chosen = []
     for pick in picks:
         hits = [c for c in library if pick in c["title"] or any(pick in t for t in ([c["card"]] if isinstance(c["card"], str) else c["card"]))]
@@ -140,7 +143,7 @@ def main() -> int:
         if hits[0] not in chosen:
             chosen.append(hits[0])
     if len(chosen) > MAX_CASES:
-        print(f"ERROR {len(chosen)} cases; a portfolio has at most {MAX_CASES} (3 pages)")
+        print(f"ERROR {len(chosen)} cases; a portfolio has at most {MAX_CASES}")
         return 2
 
     options = {case["title"]: candidates(case, args.cards) for case in chosen}
@@ -157,11 +160,16 @@ def main() -> int:
         if case["title"] in selected:
             case["images"] = selected[case["title"]]
 
-    head = [f"role = {q(args.role)}", f"headline = {q(args.headline)}"]
+    # role and headline are optional: leave them out of the file when empty
+    head = [f"{k} = {q(v)}" for k, v in (("role", args.role), ("headline", args.headline)) if v]
     if args.summary:
         head.append(f"summary = {emit_value(args.summary)}")
     body = "\n".join(emit_case(c) for c in chosen)
     out = args.folder / "박건우_포트폴리오.toml"
+    # [[projects]] are written per application from Notion facts; keep them when re-picking cases
+    old = out.read_text(encoding="utf-8") if out.exists() else ""
+    if "[[projects]]" in old:
+        body = old[old.index("[[projects]]"):old.index("[[cases]]") if "[[cases]]" in old else None] + body
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text("# Notion 성과 카드의 「포트폴리오 사례」에서 복사. 사례 본문은 Notion에서 고친다.\n\n"
                    + "\n".join(head) + "\n\n" + body, encoding="utf-8")

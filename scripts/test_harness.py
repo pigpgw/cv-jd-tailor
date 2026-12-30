@@ -187,7 +187,7 @@ class BuildTest(unittest.TestCase):
 
 
 class PickCasesTest(unittest.TestCase):
-    """Portfolio cases are copied verbatim from Notion cards, the AI case is forced in, and at most 3 fit."""
+    """Portfolio cases are copied verbatim from Notion cards, the AI case is forced in, and at most 8 fit."""
 
     def setUp(self):
         import tomllib
@@ -201,7 +201,7 @@ class PickCasesTest(unittest.TestCase):
         self.cards = self.dir / "cards"
         self.cards.mkdir()
         self.cases = []
-        for i, title in enumerate(["명세 기반 AI 개발 예시", "사례 1", "사례 2", "사례 3"]):
+        for i, title in enumerate(["명세 기반 AI 개발 예시", *(f"사례 {n}" for n in range(1, 9))]):
             toml = block.replace(f'title = "{example["title"]}"', f'title = "{title}"', 1)
             self.write_card(i, toml)
             self.cases.append({**tomllib.loads(toml), "card": f"카드 {i}"})
@@ -224,10 +224,20 @@ class PickCasesTest(unittest.TestCase):
         self.assertEqual([c["title"] for c in out["cases"]], ["명세 기반 AI 개발 예시", "사례 2"])
         self.assertEqual(out["cases"][1], self.cases[2])
 
-    def test_more_than_three_cases_fail(self):
-        result = self.pick("사례 1", "사례 2", "사례 3")
+    def test_more_than_eight_cases_fail(self):
+        result = self.pick(*(f"사례 {n}" for n in range(1, 9)))
         self.assertEqual(result.returncode, 2)
-        self.assertIn("at most 3", result.stdout)
+        self.assertIn("at most 8", result.stdout)
+
+    def test_projects_kept_when_repicking(self):
+        out = self.dir / "out/박건우_포트폴리오.toml"
+        self.pick("사례 2")
+        text = out.read_text(encoding="utf-8")
+        i = text.index("[[cases]]")
+        project = '[[projects]]\ncard = "카드 2"\nname = "P"\nlabel = "L"\nperiod = "2025"\nintro = ["소개"]\ncontributions = ["기여"]\ncases = ["사례 2"]\n\n'
+        out.write_text(text[:i] + project + text[i:], encoding="utf-8")
+        self.pick("사례 2")
+        self.assertEqual(self.tomllib.loads(out.read_text(encoding="utf-8"))["projects"][0]["cases"], ["사례 2"])
 
     def test_extra_card_is_cited_after_its_own(self):
         self.write_card(1, 'card = ["카드 3"]\n' + 'title = "사례 1"')

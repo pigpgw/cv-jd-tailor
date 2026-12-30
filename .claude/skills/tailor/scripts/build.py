@@ -25,7 +25,7 @@ from doc_schema import ROOT, check  # noqa: E402
 FONTS = ROOT / "templates/fonts"
 DOCS = {
     "resume": ("박건우_이력서", "/templates/resume.typ", "resume", 2),
-    "portfolio": ("박건우_포트폴리오", "/templates/portfolio.typ", "portfolio", 3),
+    "portfolio": ("박건우_포트폴리오", "/templates/portfolio.typ", "portfolio", 8),
 }
 
 
